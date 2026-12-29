@@ -1,5 +1,5 @@
 // Keeps the tool working offline. Change VERSION whenever any file changes.
-const VERSION = 'fold-1';
+const VERSION = 'fold-2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'vendor/three.module.min.js', 'vendor/OrbitControls.js', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'vendor/pdf-lib.min.js', 'vendor/mp4-muxer.js',
   'vendor/instrument-sans-latin-wght-normal.woff2', 'vendor/instrument-sans-latin-ext-wght-normal.woff2'];

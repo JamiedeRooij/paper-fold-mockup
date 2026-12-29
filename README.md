@@ -17,7 +17,7 @@ After the first visit it also works offline.
 
 ## What it does
 
-- **Artwork:** one PDF for front and back, a separate file for each side, or one page per panel. Bleed is trimmed off automatically.
+- **Artwork:** drop a PDF on Outside and one on Inside, open one PDF with both sides, or use one page per panel. Bleed is trimmed off automatically.
 - **Folds:** 23 folds, a folder with pockets, a stapled booklet you can browse, and a builder for your own fold.
 - **Look:** paper type, weight and colour, foil and spot varnish, light, table colour or your own photo.
 - **Motion:** easing, timing, camera moves and your own camera path, saved as MP4 video.

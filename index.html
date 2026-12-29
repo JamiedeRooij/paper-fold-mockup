@@ -80,9 +80,9 @@ aside{overflow-y:auto;border-left:1px solid var(--line);padding:16px 18px 28px;d
 h1{font-size:19px;line-height:1.2;margin:0;font-weight:700}
 h2{font-size:14px;font-weight:600;margin:0 0 8px}
 section>p{margin:6px 0 0;font-size:13px;color:var(--soft)}
-#open{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
-#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
-#sides canvas{width:100%;height:96px;object-fit:contain;display:block;background:var(--fill);border-radius:8px;padding:8px}
+#open{width:100%;min-height:46px;border:1px solid var(--ink);border-radius:10px;background:none;font-weight:600}#open.main{border:0;min-height:52px;background:var(--acc);color:var(--on)}
+#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 12px}
+#sides canvas{width:100%;height:104px;object-fit:contain;display:block}
 #sides label{display:block;font-size:13px;font-weight:600;margin:0 0 5px}
 #sides select{width:100%;min-height:40px;margin-top:6px}
 select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px}
@@ -113,7 +113,12 @@ input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-
 #prlist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}#prlist img{width:64px;height:44px;object-fit:cover;border-radius:6px;background:var(--fill)}#prlist button.n{border:0;background:none;text-align:left;padding:4px 0;min-height:44px;font-weight:600;overflow-wrap:anywhere}#prlist small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
 [data-tab=motion] section:first-child .row,[data-tab=motion] .row:has(#swing),[data-tab=motion] .row:has(#zoom){grid-template-columns:148px minmax(0,1fr)}[data-tab=motion] label{white-space:nowrap}output{color:var(--soft)}
 .two{display:flex;gap:18px;flex-wrap:wrap}#pmap .row{grid-template-columns:minmax(0,1fr) 128px;gap:8px;min-height:46px;border-top:1px solid var(--line)}#pmap{margin-top:10px}#pmap small{display:block;font-size:13px;color:var(--soft)}
-#sides canvas{cursor:default}.pick #sides canvas{cursor:crosshair}
+.up{position:relative;display:block;width:100%;padding:10px 10px 12px;border:2px dashed var(--line);border-radius:12px;background:var(--fill);text-align:center}
+.up:hover,.up.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 9%,var(--fill))}.up.own{border-style:solid}
+.up b{display:block;text-align:left;font-size:15px;margin-bottom:6px}.cta{display:block;margin-top:10px;min-height:40px;line-height:40px;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600;font-size:15px}
+.up.own .cta{background:var(--bg);color:var(--ink);font-weight:500}.fn{margin:6px 0 0;font-size:13px;color:var(--soft);overflow-wrap:anywhere}.fn:empty{display:none}
+.picking .up{border-color:var(--acc);cursor:crosshair}.picking .cta{visibility:hidden}
+#other{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}#other summary{min-height:40px;line-height:40px;cursor:pointer;font-size:14px;font-weight:500}
 #stops{list-style:none;margin:0;padding:0;font-size:14px}#stops li{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}#stops img{width:64px;height:44px;object-fit:cover;border-radius:6px;background:var(--fill);display:block}#stops .pic{border:0;background:none;padding:0;border-radius:6px}
 #how{margin:12px 0 0;padding-left:20px;font-size:14px}#how li{margin-bottom:4px}
 .wide{margin-bottom:8px}
@@ -129,15 +134,18 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
   <section>
     <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple hidden>
     <input type="file" id="file1" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" hidden>
-    <button id="open">Open a PDF</button>
-    <p id="fname" role="status">Showing a sample leaflet. Your file stays in this browser.</p>
-    <div class="seg" id="mode"><button data-v="sheet">Front and back</button><button data-v="panels">Page per panel</button></div>
-    <p id="modeNote"></p>
     <div id="sides">
-      <div><label for="pOut">Outside</label><canvas id="tOut" width="260" height="192"></canvas><select id="pOut"></select><button class="link" id="fOut">Choose a file</button><br><button class="link" id="rOut">Rotate 180°</button></div>
-      <div><label for="pIn">Inside</label><canvas id="tIn" width="260" height="192"></canvas><select id="pIn"></select><button class="link" id="fIn">Choose a file</button><br><button class="link" id="rIn">Rotate 180°</button></div>
+      <div><button class="up" id="fOut" data-side="out" aria-describedby="nOut"><b>Outside</b><canvas id="tOut" width="260" height="192"></canvas><span class="cta">Add PDF</span></button><p class="fn" id="nOut"></p><select id="pOut" aria-label="Outside page"></select></div>
+      <div><button class="up" id="fIn" data-side="in" aria-describedby="nIn"><b>Inside</b><canvas id="tIn" width="260" height="192"></canvas><span class="cta">Add PDF</span></button><p class="fn" id="nIn"></p><select id="pIn" aria-label="Inside page"></select></div>
     </div>
-    <button class="link" id="swap">Swap outside and inside</button>
+    <p id="pickhint" hidden>Click the colour you want in one of the pictures above.</p>
+    <button id="open">One PDF with both sides</button>
+    <p id="fname" role="status">Showing a sample leaflet. Your file stays in this browser.</p>
+    <div class="two" id="sideTools"><button class="link" id="swap">Swap sides</button><button class="link" id="rOut">Rotate outside</button><button class="link" id="rIn">Rotate inside</button></div>
+    <details id="other"><summary>Artwork made panel by panel?</summary>
+      <div class="seg" id="mode"><button data-v="sheet">Front and back</button><button data-v="panels">Page per panel</button></div>
+      <p id="modeNote"></p>
+    </details>
     <div id="pmap" hidden></div>
   </section>
   <section>
@@ -181,7 +189,7 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
     <div class="row" id="finc"><label for="finCol">Colour</label><input type="color" id="finCol"></div>
     <div class="row"><label for="finTol">Spread</label><input type="range" id="finTol" min="0.02" max="0.9" step="0.01"></div>
     <div class="row" id="finp"><label for="finPage">Page</label><select id="finPage"><option value="">Choose a page</option></select></div>
-    <p id="finnote">Tip: click a colour in the small Outside or Inside picture on the Art tab to pick it.</p></div>
+    <button class="link" id="finpick">Pick it from my artwork</button></div>
   </section>
   <section>
     <h2>Scene</h2>
@@ -834,10 +842,11 @@ async function load(list,side){
   list=[...(list instanceof Blob?[list]:list||[])].filter(Boolean);if(!list.length||busy)return;sayFile(`Opening ${list.map(f=>f.name).join(', ')}`);
   try{
     const got=[];for(const f of list)got.push(await readFile(f));
+    if(side&&S.mode==='panels'&&!isBook())S.mode='sheet';if(got.length>1)side=undefined;
     const keep=side&&files.size,o0=$('pOut').value,i0=$('pIn').value;if(!keep){for(const f of files.values())f.doc?.destroy();files.clear()}
     for(const f of got)files.set(f.id,f);
     const a=got[0],one=`${a.id}:1`;let o,i;
-    if(side){o=side==='out'?one:keep||!SAMPLES.some(z=>z[0]===o0)?o0:'blank';i=side==='in'?one:keep||!SAMPLES.some(z=>z[0]===i0)?i0:'blank'}
+    if(side&&list.length<2&&!keep&&a.n>1){o=one;i=`${a.id}:2`}else if(side&&got.length<2){o=side==='out'?one:keep||!SAMPLES.some(z=>z[0]===o0)?o0:'blank';i=side==='in'?one:keep||!SAMPLES.some(z=>z[0]===i0)?i0:'blank'}
     else if(got.length>1){o=one;i=`${got[1].id}:1`}else if(a.n>1){o=one;i=`${a.id}:2`}else{o='blank';i=one}
     if(!keep){S.pm={};S.rOut=S.rIn=0}else S[side==='out'?'rOut':'rIn']=0;
     S.orient=a.w>=a.h?'l':'p';
@@ -1043,10 +1052,10 @@ $('guides').onchange=e=>{S.guides=e.target.checked;paint();save_()};
 $('swatches').innerHTML=STAGES.map(([n,h])=>`<button data-v="${h}" style="background:${h}" aria-label="${n} table" title="${n}"></button>`).join('');
 $('swatches').onclick=e=>{const b=e.target.closest('button');if(b){S.bg=b.dataset.v;look();marks();save_()}};
 $('open').onclick=()=>$('file').click();$('file').onchange=e=>{const l=[...e.target.files];e.target.value='';load(l)};
-let oneSide='out';for(const[id,sd]of[['fOut','out'],['fIn','in']])$(id).onclick=()=>{oneSide=sd;$('file1').click()};$('file1').onchange=e=>{const l=[...e.target.files];e.target.value='';load(l,oneSide)};
+let oneSide='out';for(const[id,sd]of[['fOut','out'],['fIn','in']])$(id).onclick=e=>{if(picking)return pickAt(e,$(sd==='out'?'tOut':'tIn'));oneSide=sd;$('file1').click()};$('file1').onchange=e=>{const l=[...e.target.files];e.target.value='';load(l,oneSide)};
 /* Tabs, and controls that simply set one value */
 const tabTo=t=>{S.tab=t;for(const d of document.querySelectorAll('.tab'))d.hidden=d.dataset.tab!==t;for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===t);b.tabIndex=b.dataset.t===t?0:-1}};
-$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tabTo(t);document.querySelector('aside').scrollTop=0;save_()}};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){setPick(false);tabTo(t);document.querySelector('aside').scrollTop=0;save_()}};
 $('tabs').onkeydown=e=>{const b=[...$('tabs').children],i=b.indexOf(document.activeElement),d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d&&i>=0){const n=b[(i+d+b.length)%b.length];n.click();n.focus()}};
 seg('mode',()=>{if(before)$('tshow').click();if(S.mode==='panels'&&files.size&&!isBook()&&!FOLDS[S.fold].dims)fitPanels(fileList()[0]);refresh(true)});
 const MOT={dur:1.9,gap:0,holdO:.6,holdC:1.1,stop:1,bend:1,swing:24,zoom:1.8};
@@ -1057,7 +1066,10 @@ $('mtry').onclick=()=>{resetT();T=0;geom=true;lastTo=0;go(topT());label()};
 $('mreset').onclick=()=>{Object.assign(S,MOT,{ease:'smooth'});more();filmText();geom=true;save_()};
 for(const id of['fin','finSide','finBy','scene','surf'])$(id).onchange=e=>{S[id]=e.target.value;if(id==='surf'&&S.surf==='photo'&&!photoOk)$('pfile').click();if(id==='scene')refresh(true);else{look();more();if(id!=='surf')paint();save_()}};
 $('finCol').oninput=e=>{S.finCol=e.target.value;paint();save_()};$('finTol').oninput=e=>{S.finTol=+e.target.value;paint();save_()};$('finPage').onchange=()=>{paint();save_()};
-for(const id of['tOut','tIn'])$(id).onclick=e=>{if(S.fin==='none'||S.finBy!=='colour')return;const c=e.target,r=c.getBoundingClientRect(),w=r.width-16,h=r.height-16,k=Math.min(w/c.width,h/c.height),x=(e.clientX-r.left-r.width/2)/k+c.width/2,y=(e.clientY-r.top-r.height/2)/k+c.height/2;if(x<0||y<0||x>=c.width||y>=c.height)return;const d=c.getContext('2d').getImageData(x|0,y|0,1,1).data;S.finCol='#'+[0,1,2].map(i=>d[i].toString(16).padStart(2,'0')).join('');more();paint();save_()};
+let picking=false;const setPick=on=>{picking=on;document.querySelector('aside').classList.toggle('picking',on);$('pickhint').hidden=!on};
+$('finpick').onclick=()=>{tabTo('art');setPick(true);document.querySelector('aside').scrollTop=0};
+function pickAt(e,c){const r=c.getBoundingClientRect(),k=Math.min(r.width/c.width,r.height/c.height),x=(e.clientX-r.left-r.width/2)/k+c.width/2,y=(e.clientY-r.top-r.height/2)/k+c.height/2;if(x<0||y<0||x>=c.width||y>=c.height)return;
+  const d=c.getContext('2d').getImageData(x|0,y|0,1,1).data;S.finCol='#'+[0,1,2].map(i=>d[i].toString(16).padStart(2,'0')).join('');setPick(false);more();paint();save_();tabTo('look')}
 $('pbtn').onclick=()=>$('pfile').click();$('pfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await usePhoto(f);S.surf='photo';look();more();filesChanged()}catch{$('pbtn').textContent='That photo could not be opened. Choose another'}};
 $('surf').innerHTML=SURF.map(z=>`<option value="${z[0]}">${z[1]}</option>`).join('');
 $('tints').innerHTML=TINTS.map(([n,h])=>`<button data-v="${h}" style="background:${h}" aria-label="${n} paper" title="${n}"></button>`).join('');
@@ -1067,15 +1079,20 @@ $('tint').oninput=e=>setTint(e.target.value);
 $('tinthex').oninput=e=>{let v=e.target.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{3}$/i.test(v))return;if(/^#[0-9a-f]{6}$/i.test(v))setTint(v)};
 $('tinthex').onchange=e=>{const v=e.target.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{3}$/i.test(v))setTint('#'+[...v.slice(1)].map(c=>c+c).join(''));e.target.value=S.tint};
 $('pmap').onchange=e=>{S.pm={...S.pm,[e.target.dataset.k]:e.target.value};paint();save_()};
+/* The two upload boxes: what is in each side, and only the controls that make sense right now. */
+function sideBoxes(single){
+  let own=false;for(const[u,n,q]of[['fOut','nOut','pOut'],['fIn','nIn','pIn']]){const v=$(q).value,is=isPage(v),f=is?files.get(v.split(':')[0]):null;own=own||is;$(u).classList.toggle('own',is);$(u).querySelector('.cta').textContent=is?'Replace':'Add PDF';$(n).textContent=f?f.name+(f.n>1?`, page ${v.split(':')[1]}`:''):files.size&&v==='blank'?'Blank':'';$(q).hidden=!files.size||files.size>1&&allPages().length===files.size}
+  $('open').textContent=single?'Open a PDF':'One PDF with both sides';$('open').classList.toggle('main',single);$('sideTools').hidden=single||!own;
+}
 /* Bring every newer control in line with the settings. */
 function more(){
   for(const id in MOT){$(id).value=S[id];$(id+'v').textContent=units[id](S[id])}
   for(const id of['ease','fin','finSide','finBy','scene','surf','finCol','finTol'])$(id).value=S[id];
   for(const b of $('mode').children)b.setAttribute('aria-pressed',S.mode===b.dataset.v);for(const b of $('tints').children)b.setAttribute('aria-pressed',S.tint===b.dataset.v);$('tint').value=S.tint;if(document.activeElement!==$('tinthex'))$('tinthex').value=S.tint;
-  const bk=!!FOLDS[S.fold].book,pm=S.mode==='panels'&&!bk;$('finmore').hidden=S.fin==='none';$('finc').hidden=S.finBy!=='colour';$('finp').hidden=S.finBy!=='page';$('finTol').closest('.row').hidden=S.finBy!=='colour';$('finnote').hidden=S.finBy!=='colour';
-  document.querySelector('aside').classList.toggle('pick',S.fin!=='none'&&S.finBy==='colour');$('finish').hidden=bk;$('swatches').hidden=S.surf!=='plain';$('pbtn').hidden=S.surf!=='photo';$('scene').closest('.row').hidden=bk;$('swing').closest('.row').hidden=S.vcam!=='swing';$('zoom').closest('.row').hidden=!['zoomin','zoomout','zoom','spiral','glide'].includes(S.vcam);
-  $('mode').hidden=bk;$('sides').hidden=$('swap').hidden=bk||pm;$('pmap').hidden=!pm||!files.size;$('tpl').hidden=bk;$('sizeh').textContent=bk?'Page size':FOLDS[S.fold].dims?'Folder for sheets of':'Sheet, opened out';
-  $('modeNote').textContent=bk?(files.size?`${bookPages} pages in reading order${allPages().length%4?', filled up with blank pages to a multiple of four':''}.`:'Open a PDF with the pages in reading order, one page at a time.'):pm?(files.size?'Pages go to the panels by number, outside first. Change any of them below.':'Open a PDF with one page per panel.'):'One page for each side. A PDF with two pages fills both, or choose two separate files.';
+  const bk=!!FOLDS[S.fold].book,pm=S.mode==='panels'&&!bk;$('finmore').hidden=S.fin==='none';$('finc').hidden=S.finBy!=='colour';$('finp').hidden=S.finBy!=='page';$('finTol').closest('.row').hidden=S.finBy!=='colour';$('finpick').hidden=S.finBy!=='colour';
+  $('finish').hidden=bk;$('swatches').hidden=S.surf!=='plain';$('pbtn').hidden=S.surf!=='photo';$('scene').closest('.row').hidden=bk;$('swing').closest('.row').hidden=S.vcam!=='swing';$('zoom').closest('.row').hidden=!['zoomin','zoomout','zoom','spiral','glide'].includes(S.vcam);
+  $('other').hidden=bk;if(pm)$('other').open=true;$('sides').hidden=bk||pm;sideBoxes(bk||pm);$('pmap').hidden=!pm||!files.size;$('tpl').hidden=bk;$('sizeh').textContent=bk?'Page size':FOLDS[S.fold].dims?'Folder for sheets of':'Sheet, opened out';
+  $('modeNote').textContent=bk?(files.size?`${bookPages} pages in reading order${allPages().length%4?', filled up with blank pages to a multiple of four':''}.`:'Open a PDF with the pages in reading order, one page at a time.'):pm?(files.size?'Pages go to the panels by number, outside first. Change any of them below.':'Open a PDF with one page per panel.'):'Switch this on if every panel is its own page in your PDF. The tool puts them in the right place.';
   if(pm&&files.size){const all=allPages(),o=[['blank','Blank'],...all.map(v=>{const[id,n]=v.split(':'),f=files.get(id);return[v,(f.n>1||files.size<2?'Page '+n:f.name.slice(0,14))+(files.size>1&&f.n>1?', '+f.name.slice(0,10):'')]})],sl=slots();
     $('pmap').replaceChildren(...sl.map(q=>{const d=document.createElement('div');d.className='row';const l=document.createElement('label'),e=document.createElement('select');l.htmlFor=e.id='pm-'+q.key;e.id='pm-'+q.key;e.dataset.k=q.key;l.textContent=`${q.side==='out'?'Outside':'Inside'} ${q.p.n}`;const sm=document.createElement('small');sm.textContent=q.p.role[q.side]||(q.p.w.toFixed(0)+' × '+q.p.h.toFixed(0)+' mm');l.append(sm);e.append(...o.map(([v,t])=>new Option(t,v)));e.value=slotPage(q,all);d.append(l,e);return d}))}
   readyNote();pathUI();
@@ -1083,11 +1100,11 @@ function more(){
 $('tshow').onclick=()=>{const a=$('pOut'),b=$('pIn'),on=!before;
   if(on){before=[a.value,b.value];a.value=b.value='template';resetT();lastTo=maxT;go(0);label();view('top')}else{[a.value,b.value]=before;before=null;view('persp')}
   $('tshow').setAttribute('aria-pressed',on);$('tshow').textContent=on?'Back to my artwork':'Show template on the paper';paint()};
-$('pOut').onchange=$('pIn').onchange=paint;$('rOut').onclick=()=>{S.rOut^=1;paint()};$('rIn').onclick=()=>{S.rIn^=1;paint()};
-$('swap').onclick=()=>{const a=$('pOut').value;$('pOut').value=$('pIn').value;$('pIn').value=a;[S.rOut,S.rIn]=[S.rIn,S.rOut];paint()};
+$('pOut').onchange=$('pIn').onchange=()=>{sideBoxes(false);paint();save_()};$('rOut').onclick=()=>{S.rOut^=1;paint();save_()};$('rIn').onclick=()=>{S.rIn^=1;paint();save_()};
+$('swap').onclick=()=>{const a=$('pOut').value;$('pOut').value=$('pIn').value;$('pIn').value=a;[S.rOut,S.rIn]=[S.rIn,S.rOut];sideBoxes(false);paint();save_()};
 $('turn').onclick=()=>{flipTo+=Math.PI};
 let dragN=0;addEventListener('dragenter',e=>{e.preventDefault();dragN++;$('drop').hidden=false});addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('drop').hidden=true}});
-addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').hidden=true;load([...e.dataTransfer.files])});
+addEventListener('dragover',e=>{e.preventDefault();const t=e.target.closest?.('.up');for(const u of document.querySelectorAll('.up'))u.classList.toggle('over',u===t)});addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').hidden=true;for(const u of document.querySelectorAll('.up'))u.classList.remove('over');load([...e.dataTransfer.files],e.target.closest?.('.up')?.dataset.side)});
 canvas.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){resetT();T=clamp(T+(e.key==='ArrowRight'?.03:-.03),0,maxT);geom=true;label()}});
 canvas.addEventListener('dblclick',()=>{if(!isBook())toggle()});ctl.addEventListener('end',autosave);
 new MutationObserver(()=>{look();marks()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
