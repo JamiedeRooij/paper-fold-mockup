@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper fold mockup</title>
+<meta name="description" content="A free 3D mockup studio for folded print. Open a PDF, pick a fold, play it, and save videos, pictures and print-ready files. Everything stays in your browser.">
+<meta name="theme-color" content="#1d3fd8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(vendor/instrument-sans-latin-wght-normal.woff2) format("woff2")}
+@font-face{font-family:"Instrument Sans";font-weight:400 700;font-display:swap;src:url(vendor/instrument-sans-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02FF,U+1E00-1EFF,U+20A0-20CF}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17171a);--ink:light-dark(#17171a,#f3f2ef);--soft:light-dark(#5d5c61,#aba9a4);--line:light-dark(#dcdad6,#38383d);--fill:light-dark(#f1f0ed,#26262a);--acc:light-dark(#1d3fd8,#8fa3ff);--on:light-dark(#fff,#10122a);--stage:light-dark(#d5d1ca,#3a3a3f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Instrument Sans",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 352px;overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:760px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:56% 44%}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#stage{position:relative;overflow:hidden;background:var(--stage)}
+#gl{object-fit:contain;position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}
+#info{position:absolute;left:20px;top:16px;margin:0;font-size:14px;pointer-events:none;color:var(--stageink,#17171a)}
+#info{max-width:min(46%,330px)}@media(max-width:760px){#bar.book input{display:none}#bar.book #bpage{margin-left:auto;padding-right:6px}}
+#info b{display:block;font-size:17px;font-weight:600}
+#views{position:absolute;right:16px;top:14px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+#views button,#bar{background:var(--bg);border:0;border-radius:10px;box-shadow:0 1px 3px #0003}
+#views button{min-height:40px;padding:0 13px;font-size:14px;font-weight:500}
+#bar{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(600px,calc(100% - 32px));display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;border-radius:14px}
+#play{min-width:104px;min-height:44px;border:0;border-radius:9px;background:var(--acc);color:var(--on);font-weight:600}
+.pg{flex:none;width:44px;height:44px;border:0;border-radius:9px;background:var(--fill);padding:0}.pg svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}.pg+.pg{margin-left:-8px}#bpage{white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+#bar label{font-size:13px;color:var(--soft)}
+#loop[aria-pressed=true]{color:var(--acc);font-weight:600}
+#loop{border:0;background:none;min-height:44px;padding:0 2px;font-size:14px}
+input[type=range]{appearance:none;width:100%;height:28px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:var(--acc);border:0}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--acc);border:0}
+#work{position:absolute;inset:0;z-index:2;display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:18px 16px}
+#work::before{content:"";position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:min(600px,calc(100% - 32px));height:60px;border-radius:14px;background:var(--bg);box-shadow:0 1px 3px #0003}
+#work>*{position:relative;margin:0 0 8px}#wtext{line-height:44px;font-size:14px;white-space:nowrap}#wbar{width:min(230px,28vw);height:6px;margin-bottom:27px;accent-color:var(--acc)}
+#wstop{min-height:44px;border:0;border-radius:9px;background:var(--fill);font-weight:600;padding:0 16px}
+#drop{position:absolute;inset:14px;border:3px dashed var(--acc);border-radius:16px;display:grid;place-content:center;font-size:22px;font-weight:600;background:color-mix(in srgb,var(--bg) 82%,transparent)}
+@media(max-width:760px){#info{left:14px;top:56px}#info b{font-size:15px}#info span{font-size:13px}#bar{bottom:10px;gap:10px}#views{right:10px;top:8px;gap:4px}#views button{padding:0 10px}}
+</style>
+<main id="stage">
+  <canvas id="gl" tabindex="0" aria-label="3D view of the folded sheet. Drag to rotate, scroll to zoom."></canvas>
+  <p id="msg">Setting up the paper studio</p>
+  <p id="info"><b id="dim"></b><span id="dim2"></span></p>
+  <div id="views">
+    <button data-view="persp">Angle</button><button data-view="read" id="vread" hidden>Read</button><button data-view="top">Top</button><button data-view="low">Low</button><button id="turn">Turn over</button>
+  </div>
+  <div id="bar">
+    <button id="play">Fold</button>
+    <button id="bprev" class="pg" aria-label="Previous page" hidden><svg viewBox="0 0 20 20"><path d="M12.5 4L6.5 10L12.5 16"/></svg></button><button id="bnext" class="pg" aria-label="Next page" hidden><svg viewBox="0 0 20 20"><path d="M7.5 4L13.5 10L7.5 16"/></svg></button>
+    <input type="range" id="prog" min="0" max="1" step="0.001" value="0" aria-label="Fold progress">
+    <output id="bpage" hidden></output>
+    <button id="loop" aria-pressed="false">Loop</button>
+  </div>
+  <div id="work" hidden><p id="wtext" role="status"></p><progress id="wbar" max="1" value="0" aria-label="Video progress"></progress><button id="wstop">Cancel</button></div>
+  <div id="drop" hidden>Drop the PDF here</div>
+</main>
+
+<style>
+aside{overflow-y:auto;border-left:1px solid var(--line);padding:16px 18px 28px;display:flex;flex-direction:column;gap:22px}
+h1{font-size:19px;line-height:1.2;margin:0;font-weight:700}
+h2{font-size:14px;font-weight:600;margin:0 0 8px}
+section>p{margin:6px 0 0;font-size:13px;color:var(--soft)}
+#open{width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:600}
+#sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+#sides canvas{width:100%;height:96px;object-fit:contain;display:block;background:var(--fill);border-radius:8px;padding:8px}
+#sides label{display:block;font-size:13px;font-weight:600;margin:0 0 5px}
+#sides select{width:100%;min-height:40px;margin-top:6px}
+select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:16px}
+.link{background:none;border:0;padding:0;min-height:36px;font-size:13px;color:var(--acc);font-weight:500}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin-top:8px}
+.seg button{flex:1;min-height:42px;border:0;background:none;font-size:14px;padding:0 4px;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg [aria-pressed=true]{background:var(--acc);color:var(--on);font-weight:600}
+.folds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.folds button{display:flex;align-items:center;gap:8px;min-height:52px;border:1px solid var(--line);border-radius:9px;background:none;text-align:left;font-size:14px;line-height:1.15;padding:4px 8px}
+.folds svg{flex:none;width:38px;height:32px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.folds [aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);color:var(--acc);font-weight:600}
+#crows .row{grid-template-columns:124px minmax(0,1fr)}#crows label{white-space:nowrap}
+.step{display:grid;grid-template-columns:16px minmax(0,1fr) minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.step select{min-height:40px}.step input{grid-column:2/4}.step output{grid-column:4;font-size:13px;color:var(--soft);max-width:78px;line-height:1.2}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;font-size:14px;min-height:40px}
+.check{display:flex;gap:9px;align-items:center;min-height:40px;font-size:14px}.check input{width:18px;height:18px;accent-color:var(--acc)}
+#tabs{display:flex;position:sticky;top:-16px;z-index:3;background:var(--bg);margin:0 -18px -6px;padding:6px 14px 0;border-bottom:1px solid var(--line)}
+#tabs button{flex:1 1 auto;min-height:42px;padding:0 3px;border:0;background:none;font-size:14px;color:var(--soft);border-bottom:3px solid transparent}
+#tabs [aria-selected=true]{color:var(--ink);font-weight:600;border-color:var(--acc)}
+.tab{display:flex;flex-direction:column;gap:24px}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:36px;height:36px;border-radius:50%;border:1px solid #0003;padding:0}.sw [aria-pressed=true]{outline:2px solid var(--acc);outline-offset:2px}
+.own{display:flex;gap:8px}.own input[type=text]{flex:1}#tintrow{margin-top:8px;min-height:48px;grid-template-columns:116px minmax(0,1fr)}
+input[type=color]{flex:none;width:64px;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}
+input[type=text]{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:none;padding:0 10px;font-size:16px}
+.mini{min-height:44px;border:0;border-radius:8px;background:var(--acc);color:var(--on);font-weight:600;padding:0 16px}
+#checks,#prlist{list-style:none;margin:6px 0 0;padding:0;font-size:14px}#checks li{padding:9px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px}#checks b{font-size:13px;line-height:1.55}
+#checks .Fix b{color:light-dark(#b3261e,#ff9a8f)}#checks .Look b{color:light-dark(#8a5a00,#f2c14e)}#checks .Good b{color:light-dark(#1b6b3a,#7fd6a0)}
+#prlist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}#prlist img{width:64px;height:44px;object-fit:cover;border-radius:6px;background:var(--fill)}#prlist button.n{border:0;background:none;text-align:left;padding:4px 0;min-height:44px;font-weight:600;overflow-wrap:anywhere}#prlist small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+[data-tab=motion] section:first-child .row,[data-tab=motion] .row:has(#swing),[data-tab=motion] .row:has(#zoom){grid-template-columns:148px minmax(0,1fr)}[data-tab=motion] label{white-space:nowrap}output{color:var(--soft)}
+.two{display:flex;gap:18px;flex-wrap:wrap}#pmap .row{grid-template-columns:minmax(0,1fr) 128px;gap:8px;min-height:46px;border-top:1px solid var(--line)}#pmap{margin-top:10px}#pmap small{display:block;font-size:13px;color:var(--soft)}
+#sides canvas{cursor:default}.pick #sides canvas{cursor:crosshair}
+#stops{list-style:none;margin:0;padding:0;font-size:14px}#stops li{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}#stops img{width:64px;height:44px;object-fit:cover;border-radius:6px;background:var(--fill);display:block}#stops .pic{border:0;background:none;padding:0;border-radius:6px}
+#how{margin:12px 0 0;padding-left:20px;font-size:14px}#how li{margin-bottom:4px}
+.wide{margin-bottom:8px}
+.row select{min-height:42px;width:100%}#film .row{min-height:50px}#vout{width:100%;max-height:340px;border-radius:9px;background:#000;margin:10px 0 8px;display:block}
+#save,.wide{width:100%;min-height:44px;border:1px solid var(--ink);border-radius:10px;background:none;font-weight:600}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:36px}
+@media(max-width:760px){aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+<aside>
+  <header><h1>Paper fold mockup</h1><button class="link" id="install" hidden>Install app</button></header>
+  <div id="tabs" role="tablist"><button role="tab" data-t="art">Art</button><button role="tab" data-t="fold">Fold</button><button role="tab" data-t="look">Look</button><button role="tab" data-t="motion">Motion</button><button role="tab" data-t="print">Print</button><button role="tab" data-t="save">Save</button></div>
+  <div class="tab" data-tab="art">
+  <section>
+    <input type="file" id="file" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" multiple hidden>
+    <input type="file" id="file1" accept="application/pdf,.pdf,image/png,image/jpeg,image/webp" hidden>
+    <button id="open">Open a PDF</button>
+    <p id="fname" role="status">Showing a sample leaflet. Your file stays in this browser.</p>
+    <div class="seg" id="mode"><button data-v="sheet">Front and back</button><button data-v="panels">Page per panel</button></div>
+    <p id="modeNote"></p>
+    <div id="sides">
+      <div><label for="pOut">Outside</label><canvas id="tOut" width="260" height="192"></canvas><select id="pOut"></select><button class="link" id="fOut">Choose a file</button><br><button class="link" id="rOut">Rotate 180°</button></div>
+      <div><label for="pIn">Inside</label><canvas id="tIn" width="260" height="192"></canvas><select id="pIn"></select><button class="link" id="fIn">Choose a file</button><br><button class="link" id="rIn">Rotate 180°</button></div>
+    </div>
+    <button class="link" id="swap">Swap outside and inside</button>
+    <div id="pmap" hidden></div>
+  </section>
+  <section>
+    <h2 id="sizeh">Sheet, opened out</h2>
+    <div class="seg" id="size"><button data-v="A2">A2</button><button data-v="A3">A3</button><button data-v="A4">A4</button><button data-v="A5">A5</button><button data-v="PDF" disabled>PDF</button></div>
+    <div class="seg" id="orient"><button data-v="l">Landscape</button><button data-v="p">Portrait</button></div>
+    <div class="seg" id="fit"><button data-v="contain">Fit artwork</button><button data-v="cover">Fill sheet</button></div>
+  </section>
+  </div>
+  <div class="tab" data-tab="fold">
+  <section>
+    <h2>Fold</h2>
+    <div class="folds" id="basic"></div>
+    <h2 style="margin-top:16px">Planes and corners</h2>
+    <div class="folds" id="planes"></div>
+    <h2 style="margin-top:16px">More folds</h2>
+    <div class="folds" id="more"></div>
+    <h2 style="margin-top:16px">Folder, booklet and your own</h2>
+    <div class="folds" id="made"></div>
+    <div id="own" hidden><p style="margin:12px 0 6px">Each step folds the paper as it lies after the step before.</p><div id="osteps"></div><button class="link" id="oadd">Add a step</button></div>
+    <div class="seg" id="dir"><button data-v="0">Upright creases</button><button data-v="1">Level creases</button></div>
+    <div class="seg" id="pose"><button data-v="lie">Lying</button><button data-v="stand">Standing</button></div>
+    <div id="crease" hidden><h2 style="margin-top:16px">Crease positions</h2><div id="crows"></div><button class="link" id="creset">Reset creases</button></div>
+  </section>
+  </div>
+  <div class="tab" data-tab="look">
+  <section>
+    <h2>Paper</h2>
+    <div class="seg" id="stock"><button data-v="uncoated">Uncoated</button><button data-v="silk">Silk</button><button data-v="gloss">Gloss</button></div>
+    <div class="row"><label for="gsm">Weight <output id="gsmv"></output></label><input type="range" id="gsm" min="80" max="350" step="10"></div>
+    <div class="row"><label for="wear">Crease wear</label><input type="range" id="wear" min="0" max="1" step="0.05"></div>
+    <h2 style="margin-top:12px">Paper colour</h2><div class="sw" id="tints"></div>
+    <div class="row" id="tintrow"><label for="tint">Your own colour</label><span class="own"><input type="color" id="tint"><input type="text" id="tinthex" aria-label="Paper colour code" maxlength="7" spellcheck="false"></span></div>
+    <label class="check"><input type="checkbox" id="guides">Show fold lines on the artwork</label>
+  </section>
+  <section id="finish">
+    <h2>Foil and varnish</h2>
+    <div class="row"><label for="fin">Finish</label><select id="fin"><option value="none">None</option><option value="gold">Gold foil</option><option value="silver">Silver foil</option><option value="copper">Copper foil</option><option value="rose">Rose foil</option><option value="varnish">Spot varnish</option></select></div>
+    <div id="finmore" hidden>
+    <div class="row"><label for="finSide">Side</label><select id="finSide"><option value="both">Both sides</option><option value="out">Outside</option><option value="in">Inside</option></select></div><div class="row"><label for="finBy">Goes on</label><select id="finBy"><option value="colour">One colour in the artwork</option><option value="page">Black areas of a page</option></select></div>
+    <div class="row" id="finc"><label for="finCol">Colour</label><input type="color" id="finCol"></div>
+    <div class="row"><label for="finTol">Spread</label><input type="range" id="finTol" min="0.02" max="0.9" step="0.01"></div>
+    <div class="row" id="finp"><label for="finPage">Page</label><select id="finPage"><option value="">Choose a page</option></select></div>
+    <p id="finnote">Tip: click a colour in the small Outside or Inside picture on the Art tab to pick it.</p></div>
+  </section>
+  <section>
+    <h2>Scene</h2>
+    <div class="row"><label for="scene">Pieces</label><select id="scene"><option value="one">One</option><option value="two">One and a closed copy</option><option value="three">Closed, moving and standing</option><option value="pile">One and a pile</option></select></div><div class="row"><label for="surf">Surface</label><select id="surf"></select></div>
+    <input type="file" id="pfile" accept="image/png,image/jpeg,image/webp" hidden><button class="link" id="pbtn" hidden>Choose a photo of a surface</button>
+    <div class="sw" id="swatches" style="margin-top:8px"></div>
+    <div class="seg" id="light" style="margin-top:12px"><button data-v="soft">Softbox</button><button data-v="window">Window</button><button data-v="sun">Sun</button></div>
+    <div class="row"><label for="ang">Light angle</label><input type="range" id="ang" min="-180" max="180" step="5"></div>
+    <div class="row"><label for="dof">Lens blur</label><input type="range" id="dof" min="0" max="1" step="0.05"></div>
+  </section>
+  </div>
+  <div class="tab" data-tab="motion">
+  <section>
+    <h2>Motion</h2>
+    <div class="row"><label for="ease">Feel</label><select id="ease"><option value="smooth">Smooth</option><option value="even">Even speed</option><option value="soft">Soft landing</option><option value="slowstart">Slow start</option><option value="hand">By hand</option><option value="bounce">Springs back</option></select></div><div class="row"><label for="dur">Each fold <output id="durv"></output></label><input type="range" id="dur" min="0.4" max="5" step="0.1"></div><div class="row"><label for="gap">Pause between <output id="gapv"></output></label><input type="range" id="gap" min="0" max="3" step="0.1"></div><div class="row"><label for="holdO">Hold open <output id="holdOv"></output></label><input type="range" id="holdO" min="0" max="5" step="0.1"></div><div class="row"><label for="holdC">Hold folded <output id="holdCv"></output></label><input type="range" id="holdC" min="0" max="5" step="0.1"></div><div class="row"><label for="stop">Fold up to <output id="stopv"></output></label><input type="range" id="stop" min="0.1" max="1" step="0.01"></div><div class="row"><label for="bend">Paper bend <output id="bendv"></output></label><input type="range" id="bend" min="0" max="2" step="0.05"></div>
+    <button id="mtry" class="wide" style="margin-top:8px">Play once</button><button class="link" id="mreset">Reset motion</button>
+  </section>
+  <section id="film" hidden>
+    <h2>Video</h2>
+    <div class="row"><label for="vmove">Shows</label><select id="vmove"><option value="loop">Fold and unfold</option><option value="fold">Fold only</option><option value="unfold">Unfold only</option></select></div>
+    <div class="row"><label for="vcam">Camera</label><select id="vcam"><option value="still">Still</option><option value="zoomin">Zoom in</option><option value="zoomout">Zoom out</option><option value="zoom">Zoom in and out</option><option value="swing">Gentle swing</option><option value="turn">Full turn</option><option value="spiral">Turn and zoom</option><option value="rise">From above to low</option><option value="glide">Close glide across</option><option value="hand">Handheld</option><option value="path">Your own path</option></select></div>
+    <div class="row"><label for="swing">Swing <output id="swingv"></output></label><input type="range" id="swing" min="4" max="80" step="1"></div>
+    <div class="row"><label for="zoom">Zoom <output id="zoomv"></output></label><input type="range" id="zoom" min="1.1" max="4" step="0.05"></div>
+    <div class="row"><label for="vshape">Shape</label><select id="vshape"><option value="wide">Wide, 1920 × 1080</option><option value="square">Square, 1080 × 1080</option><option value="tall">Tall, 1080 × 1920</option></select></div>
+    <div class="row"><label for="vfine">Quality</label><select id="vfine"><option value="draft">Draft, fast to make</option><option value="good">Good</option><option value="best">Best, slow to make</option></select></div>
+    <div id="path" hidden><p id="pathnote" style="margin:4px 0 6px"></p><ol id="stops"></ol><button class="link" id="padd">Add this view</button><label class="check"><input type="checkbox" id="pback">Travel back to the start, so it loops</label></div>
+    <button id="vprev" class="wide" style="margin-top:8px">Preview with camera</button>
+    <button id="vmake" class="wide">Make video (MP4)</button>
+    <p id="vnote" role="status"></p>
+    <video id="vout" controls loop muted playsinline hidden></video>
+    <button id="vsave" class="wide" hidden>Save video</button>
+  </section>
+  </div>
+  <div class="tab" data-tab="print">
+  <section>
+    <h2>Check before printing</h2>
+    <button id="check" class="wide">Check my artwork</button>
+    <ul id="checks" role="status"></ul>
+  </section>
+  <section id="ready" hidden>
+    <h2>Print-ready sheets</h2>
+    <p style="margin:0 0 8px" id="readynote"></p>
+    <button id="rsave" class="wide">Save print-ready PDF</button>
+    <p id="rnote" role="status"></p>
+  </section>
+  <section id="tpl">
+    <h2>Print template</h2>
+    <p style="margin:0 0 8px">The setup for this fold at true size: page 1 outside, page 2 inside, page 3 folding steps. Design on top of it, delete the template, then open your PDF here.</p>
+    <button id="tsave" class="wide" hidden>Save template (PDF)</button>
+    <button id="tshow" class="wide" aria-pressed="false">Show template on the paper</button>
+    <ol id="how"></ol>
+  </section>
+  </div>
+  <div class="tab" data-tab="save">
+  <section>
+    <h2>Projects</h2>
+    <div class="row" style="grid-template-columns:minmax(0,1fr) auto;gap:8px"><input type="text" id="prname" aria-label="Project name" placeholder="Project name" maxlength="60"><button id="prsave" class="mini">Save</button></div>
+    <p id="prnote" role="status">Projects stay in this browser, with your files.</p>
+    <ul id="prlist"></ul>
+    <div class="two"><button id="prexp" class="link" hidden>Save as a file</button><button id="primp" class="link">Open a project file</button></div>
+    <input type="file" id="prfile" accept=".json,application/json" hidden>
+  </section>
+  <section id="pics" hidden>
+    <h2>Picture</h2>
+    <button id="save" class="wide">Save picture (PNG)</button>
+    <button id="saveclear" class="wide">Save with see-through background</button>
+    <p id="picnote" role="status">Framed as you see it now.</p>
+  </section>
+  </div>
+</aside>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+const $=id=>document.getElementById(id);
+const fail=e=>{console.error(e);$('msg').hidden=false;$('msg').textContent='The 3D view could not start. Check that WebGL is on in your browser, then reload.'};
+let THREE,OrbitControls;
+try{THREE=await import('three');({OrbitControls}=await import('./vendor/OrbitControls.js'))}catch(e){fail(e);throw e}
+
+/* ---------- Settings ---------- */
+const S={size:'A3',orient:'l',fit:'contain',fold:'letter',dir:0,pose:'lie',stock:'silk',gsm:150,wear:.45,guides:false,bg:null,light:'soft',ang:-62,dof:.15,rOut:0,rIn:0,T:.62,cr:{},vmove:'loop',vcam:'still',vshape:'wide',vfine:'good',mode:'sheet',pm:{},tint:'#ffffff',fin:'none',finSide:'both',finBy:'colour',finCol:'#ff5a36',finTol:.2,surf:'plain',photo:'',scene:'one',ease:'smooth',dur:1.9,gap:0,holdO:.6,holdC:1.1,stop:1,bend:1,swing:24,zoom:1.8,path:[],pathBack:true,tab:'art',was:null,steps:[{m:'right',o:'over',p:.6},{m:'left',o:'over',p:.3},{m:'top',o:'behind',p:.5}]};
+const SIZES={A2:[594,420],A3:[420,297],A4:[297,210],A5:[210,148]};
+const STAGES=[['Stone','#d5d1ca'],['White','#f2f1ee'],['Clay','#c9755a'],['Mustard','#dda63a'],['Cobalt','#2b48c9'],['Graphite','#3a3a3f']];
+
+/* ---------- Folds ----------
+   A fold is a list of bends made one after the other. A bend turns the paper about one or
+   more hinges on one axis. Hinge: [position in mm, direction (+1 up, -1 down), nest (0 = innermost
+   layer), start, end] with start and end as part of that bend's own time.
+   anchor is the panel that stays on the table; tilt shares the angle between both sides. */
+const zig=(W,n)=>({ax:0,anchor:1,tilt:1,h:Array.from({length:n-1},(_,i)=>[W*(i+1)/n,i%2?-1:1,0,0,1])});
+const folderCrease=H=>Math.round((H-13)/1.27)+13;
+const noDir=()=>!!(FOLDS[S.fold].cut||FOLDS[S.fold].fixed);
+const FOLDS={
+ half:{name:'Half fold',stand:.52,adj:[[0,.5,.1,.9]],make:(W,H,c)=>[{ax:0,anchor:1,h:[[W*c[0],1,0,0,1]]}]},
+ letter:{name:'Letter fold',stand:.3,make:(W)=>{const w=(W+3)/3;return[{ax:0,anchor:1,h:[[w,1,1,.46,1],[2*w,1,0,0,.56]]}]}},
+ z:{name:'Z fold',stand:.5,adj:[[0,1/3,.06,.94],[0,2/3,.06,.94]],make:(W,H,c)=>[{ax:0,anchor:1,tilt:1,h:[[W*c[0],1,0,0,1],[W*c[1],-1,0,0,1]]}]},
+ gate:{name:'Gate fold',stand:.33,make:(W)=>[{ax:0,anchor:1,h:[[W/4-.5,1,0,0,.88],[3*W/4+.5,1,0,.12,1]]}]},
+ dgate:{name:'Double gate',stand:.25,make:(W)=>[{ax:0,anchor:1,h:[[W/4-1,1,0,0,.88],[3*W/4+1,1,0,.12,1]]},{ax:0,anchor:1,h:[[W/2,1,0,0,1]]}]},
+ acc:{name:'Accordion',stand:.5,make:(W)=>[{ax:0,anchor:1,tilt:1,h:[[W/4,1,0,0,1],[W/2,-1,0,0,1],[3*W/4,1,0,0,1]]}]},
+ roll:{name:'Roll fold',stand:.27,make:(W)=>{const w=(W+6)/4;return[{ax:0,anchor:1,h:[[w,1,2,.64,1],[2*w-1,1,1,.32,.72],[3*w-3,1,0,0,.4]]}]}},
+ cross:{name:'Cross fold',adj:[[0,.5,.1,.9],[1,.5,.1,.9]],make:(W,H,c)=>[{ax:0,anchor:1,h:[[W*c[0],1,0,0,1]]},{ax:1,anchor:1,tilt:1,h:[[H*c[1],-1,0,0,1]]}]},
+ eighth:{name:'Three-way half',make:(W,H)=>[{ax:0,anchor:1,h:[[W/2,1,0,0,1]]},{ax:1,anchor:1,tilt:1,h:[[H/2,-1,0,0,1]]},{ax:0,anchor:1,tilt:1,h:[[W*.75,-1,0,0,1]]}]},
+ map:{name:'Map fold',make:(W,H)=>[{ax:0,anchor:1,tilt:1,h:[[W/4,1,0,0,1],[W/2,-1,0,0,1],[3*W/4,1,0,0,1]]},{ax:1,anchor:1,tilt:1,h:[[H/2,-1,0,0,1]]}]},
+ slit:{name:'Slit cross',set:2,show:2,cut:'slit',make:()=>[]},
+ uneven:{name:'Uneven accordion',set:2,show:.55,stand:.5,adj:[[0,40/297,.05,.95],[0,135/297,.05,.95],[0,195/297,.05,.95]],make:(W,H,c)=>[{ax:0,anchor:1,tilt:1,h:[[W*c[0],1,0,0,1],[W*c[1],-1,0,0,1],[W*c[2],1,0,0,1]]}]},
+ ogate:{name:'Off-centre gate',set:2,stand:.3,adj:[[0,.36,.1,.6],[0,.78,.55,.95]],make:(W,H,c)=>[{ax:0,anchor:1,h:[[W*c[0],1,1,.46,1],[W*Math.max(c[1],(1+c[0])/2+.01),1,0,0,.56]]}]},
+ corner:{name:'Open corner',set:2,cut:'corner',adj:[[0,.4,.12,.48],[1,.32,.12,.48]],make:(W,H,c)=>[{ax:0,anchor:1,h:[[W*c[0],1,0,0,1]]},{ax:1,anchor:1,h:[[H*c[1],1,0,0,1]]}]},
+ parallel:{name:'Half and half again',set:3,make:(W)=>[{ax:0,anchor:1,h:[[W/2,1,0,0,1]]},{ax:0,anchor:1,tilt:1,h:[[W*.75,-1,0,0,1]]}]},
+ halfletter:{name:'Half, then letter',set:3,make:(W,H)=>[{ax:1,anchor:1,h:[[H/2,1,0,0,1]]},...FOLDS.letter.make(W)]},
+ halfz:{name:'Half, then Z',set:3,make:(W,H)=>[{ax:1,anchor:1,h:[[H/2,1,0,0,1]]},...FOLDS.z.make(W,H,[1/3,2/3])]},
+ acc6:{name:'Accordion, 6 panels',set:3,stand:.5,make:(W)=>[zig(W,6)]},
+ acc8:{name:'Accordion, 8 panels',set:3,stand:.5,make:(W)=>[zig(W,8)]},
+ road:{name:'Road map, 18 panels',set:3,make:(W,H)=>[zig(W,6),{ax:1,anchor:1,tilt:1,h:[[H/3,1,0,0,1],[2*H/3,-1,0,0,1]]}]},
+ iron:{name:'Four flaps',set:3,make:(W,H)=>[{ax:0,anchor:1,h:[[W/4-.5,1,0,0,.8],[W*.75+.5,1,0,.2,1]]},{ax:1,anchor:1,h:[[H/4-.5,1,0,0,.8],[H*.75+.5,1,0,.2,1]]}],
+  voids:(W,H)=>{const x=W/4+1.5,y=H/4+1.5;return[[0,x,0,y],[W-x,W,0,y],[0,x,H-y,H],[W-x,W,H-y,H]]}},
+ tent:{name:'Table tent',set:3,dir:1,make:(W)=>{const w=(W-14)/3;return[{ax:0,anchor:1,h:[[w,1,0,0,1,2/3],[2*w,1,0,0,1,2/3],[3*w-.6,1,0,0,.8,.655]]}]},
+  names:(a)=>[['Inside of the tent','Front'],['Inside of the tent','Base, on the table'],['Inside of the tent','Back'],['Glue this side to the front panel','Glue tab']][a]},
+ folder:{name:'Folder with pockets',set:4,fixed:1,show:2,dims:(a,b)=>[2*(a+12)+30,b+13+Math.round(b*.27)],
+  make:(W,H)=>{const hc=folderCrease(H);return[{ax:0,anchor:1,h:[[15,1,0,0,1],[W-15,1,0,0,1]]},{ax:1,anchor:0,h:[[hc,1,0,0,1]]},{ax:0,anchor:1,h:[[W/2,1,0,0,1]]}]},
+  voids:(W,H)=>{const hc=folderCrease(H);return[[0,17,0,hc+2],[W-17,W,0,hc+2],[W/2-3,W/2+3,hc+1,H]]},
+  names:(a,b)=>b?[['Glue tab','Glue tab'],['Hidden behind the pocket','Left pocket, seen inside'],['Hidden behind the pocket','Right pocket, seen inside'],['Glue tab','Glue tab']][a]:[0,['Inside left','Front cover'],['Inside right','Back cover']][a]},
+ booklet:{name:'Stapled booklet',set:4,fixed:1,book:1,make:()=>[]},
+ custom:{name:'Your own fold',set:5,fixed:1,make:(W,H)=>S.steps.map(t=>{const x=t.m==='left'||t.m==='right',u=t.o!=='behind';return{ax:x?0:1,anchor:t.m==='left'||t.m==='top'?1:0,tilt:u?0:1,h:[[(x?W:H)*t.p,u?1:-1,0,0,1]]}})},
+ stepped:{name:'Stepped cross',set:2,adj:[[0,.42,.1,.9],[1,.58,.1,.9]],make:(W,H,c)=>[{ax:0,anchor:1,h:[[W*c[0],1,0,0,1]]},{ax:1,anchor:1,tilt:1,h:[[H*c[1],-1,0,0,1]]}]}
+};
+const HOW={"half": ["Fold the {L} panel over onto the {R} one."],
+ "letter": ["Fold the {R} panel in first. It is 3 mm narrower so it tucks in.", "Fold the {L} panel over it."],
+ "z": ["Fold the {L} panel over onto the middle one.", "Fold the {R} panel away, underneath."],
+ "gate": ["Fold the {L} and {R} flaps in so they meet in the middle."],
+ "dgate": ["Fold the {L} and {R} flaps in.", "Fold the closed {L} half over onto the {R} half."],
+ "acc": ["Fold the first crease towards you, the second away, the third towards you.", "Press it flat with the front cover on top."],
+ "roll": ["Fold the {R} panel in first. It is the narrowest.", "Fold the next crease the same way.", "Fold the {L} panel over the roll."],
+ "cross": ["Fold the {L} panel over onto the {R} one.", "Fold the {T} half away, behind."],
+ "eighth": ["Fold the {L} half over onto the {R} half.", "Fold the {T} half away, behind.", "Fold the {L} half away, behind."],
+ "map": ["Fold the first crease towards you, the second away, the third towards you.", "Fold the {T} half away, behind."],
+ "slit": ["Crease every line both ways and cut the slit in the middle.", "Fold the sheet in half along the slit, inside hidden, and stand it up.", "Push the two ends together until it forms a plus.", "Close the four walls round into a booklet with page 1 on top."],
+ "uneven": ["Fold the first crease towards you, the second away, the third towards you.", "Press it flat with the front cover on top."],
+ "ogate": ["Fold the {R} flap in first.", "Fold the {L} flap over it."],
+ "corner": ["Cut away the top left corner of the inside page.", "Fold the left flap in.", "Fold the top flap down over it."],
+ "parallel": ["Fold the {L} half over onto the {R} half.", "Fold the {L} half away, behind."], "halfletter": ["Fold the {T} half over onto the other half.", "Fold the {R} panel in.", "Fold the {L} panel over it."], "halfz": ["Fold the {T} half over onto the other half.", "Fold the {L} panel over.", "Fold the {R} panel away, underneath."], "acc6": ["Fold the creases in turn, first towards you, then away.", "Press it flat with the front cover on top."], "acc8": ["Fold the creases in turn, first towards you, then away.", "Press it flat with the front cover on top."], "road": ["Fold the upright creases in turn, first towards you, then away.", "Fold the {T} third over.", "Fold the other end away, underneath."], "iron": ["Cut the four corners away.", "Fold the {L} and {R} flaps in.", "Fold the other two flaps in over them."], "tent": ["Fold all three creases towards you.", "Glue the narrow tab behind the front panel.", "Stand it on its base."], "folder": ["Cut to shape and crease every line.", "Fold the two glue tabs in.", "Fold the pockets up and glue them down on the tabs.", "Fold the left cover over onto the right."], "booklet": ["Print the sheets double-sided in the order of the print-ready file.", "Stack them, fold once down the middle and staple through the fold.", "Trim the outer edge if the pages step out."], "custom": [],
+ "stepped": ["Fold the {L} panel over onto the {R} one.", "Fold the {T} part away, behind."]};
+const FIRST={letter:2,roll:3,ogate:2}; // panel that tucks in first, counted from the left of the inside page
+const steps=()=>{const sw=+S.dir&&!noDir(),w=sw?{L:'top',R:'bottom',T:'left'}:{L:'left',R:'right',T:'top'};if(S.fold==='custom')return S.steps.map(t=>`Fold the ${t.m} side ${t.o==='behind'?'away, behind':'over, towards you'}.`);return HOW[S.fold].map(t=>t.replace(/\{(\w)\}/g,(m,k)=>w[k]))};
+/* Crease positions as fractions of the sheet: the user's own, or the fold's standard ones. */
+const creases=id=>{const a=FOLDS[id].adj||[],c=S.cr?.[id];return a.map((x,i)=>Array.isArray(c)&&Number.isFinite(c[i])?clamp(c[i],x[2],x[3]):x[1])};
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sm=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x)},mix=(a,b,t)=>a+(b-a)*t;
+
+let W=420,H=297,TH=.15,G=.26,bends=[],lines=[[],[]],maxT=1,voids=[],cut=null;
+const lim=()=>[W,H];
+
+/* One bend as a chain of arcs. Returns arrays used by bendPoint. */
+function buildBend(b,p,later,standing){
+  const feats=[],D=Math.PI/180,L=lim()[b.ax],hs=b.h;
+  const pr=hs.map(h=>{let q=clamp((p-h[3])/(h[4]-h[3]));
+    if(standing){const w=standing*(1-sm(.36,.62,p));q=mix(q,p,w)}
+    return q*q*(3-2*q)*.55+q*.45});
+  const stiff=clamp((S.gsm-80)/220);
+  let sum=[0],mn=0,mx=0,run=0;
+  hs.forEach((h,i)=>{
+    const [c,dir,nest]=h,q=pr[i];
+    let press=pressed?1:later;hs.forEach((o,j)=>{if(o[2]>nest)press=Math.max(press,sm(0,.35,pr[j]))});
+    const loose=pressed?0:1-press*.985,open=mix(2.2,4,stiff)*loose,sharp=mix(11,17,stiff)*loose;
+    const mxA=h[5]??1,Ln=Math.PI*h.r,tot=(180-(mxA<1?0:open))*mxA*D*q,hard=(180-(mxA<1?7:sharp))*mxA*D*q,soft=(tot-hard)/2;
+    feats.push([c-Ln/2,c+Ln/2,dir*hard/Ln]);
+    const sw=mix(3,6,stiff);
+    [.42,.29,.19,.1].forEach((w,k)=>{const cv=dir*soft*w/sw;feats.push([c+Ln/2+k*sw,c+Ln/2+(k+1)*sw,cv],[c-Ln/2-(k+1)*sw,c-Ln/2-k*sw,cv])});
+    if(!b.tilt&&!later){ // the moving flap sags a little under its own weight
+      const left=i<b.anchor,a=left?(i?hs[i-1][0]:0):c,e=left?c:(hs[i+1]?hs[i+1][0]:L),len=Math.max(20,Math.abs(e-a));
+      feats.push([a,e,-Math.cos(tot)*Math.sin(Math.PI*q)*mix(17,6,stiff)*S.bend*D*Math.min(1.4,len/140)/len]);
+    }
+    run+=dir*tot;mn=Math.min(mn,run);mx=Math.max(mx,run);
+    if(i+1===b.anchor)b._a0=run;
+  });
+  const base=b._a0??0,tilt=b.tilt?-((mn-base)+(mx-base))/2*(1-sm(.5,1,p)):0;
+  const cut=[...new Set(feats.flatMap(f=>[f[0],f[1]]))].sort((x,y)=>x-y);
+  const n=cut.length+1,s=new Float64Array(n),k=new Float64Array(n),x=new Float64Array(n),z=new Float64Array(n),f=new Float64Array(n);
+  s[0]=Math.min(-50,cut[0]-50);for(let i=1;i<n;i++)s[i]=cut[i-1];
+  for(let i=0;i<n;i++){const m=i+1<n?(s[i]+s[i+1])/2:s[i]+1;let c=0;for(const g of feats)if(m>g[0]&&m<g[1])c+=g[2];k[i]=c}
+  const o={s,k,x,z,f,n};
+  for(let i=1;i<n;i++){bendPoint(o,s[i]-1e-9,0,i-1);x[i]=R[0];z[i]=R[1];f[i]=f[i-1]+k[i-1]*(s[i]-s[i-1])}
+  // carry the anchor panel back to where it lay
+  const e0=b.anchor?hs[b.anchor-1][0]:0,e1=hs[b.anchor]?hs[b.anchor][0]:L,u=(e0+e1)/2;
+  bendPoint(o,u,0);const X0=R[0],Z0=R[1],rot=tilt-R[2],cr=Math.cos(rot),sr=Math.sin(rot);
+  for(let i=0;i<n;i++){const a=x[i]-X0,c=z[i]-Z0;x[i]=u+a*cr-c*sr;z[i]=a*sr+c*cr;f[i]+=rot}
+  return o;
+}
+const R=[0,0,0];
+function bendPoint(o,u,w,hint){
+  let i=hint;
+  if(i===undefined){let a=0,b=o.n-1;while(a<b){const m=(a+b+1)>>1;if(o.s[m]<=u)a=m;else b=m-1}i=a}
+  const d=u-o.s[i],k=o.k[i],f0=o.f[i],f=f0+k*d,c=Math.cos(f),s=Math.sin(f);
+  let X,Z;
+  if(Math.abs(k)<1e-7){X=o.x[i]+Math.cos(f0)*d;Z=o.z[i]+Math.sin(f0)*d}
+  else{X=o.x[i]+(s-Math.sin(f0))/k;Z=o.z[i]-(c-Math.cos(f0))/k}
+  R[0]=X-w*s;R[1]=Z+w*c;R[2]=f;
+}
+/* Work out hinge radii from the layers already stacked, and where each crease falls on the opened sheet. */
+function setupFold(){
+  const pts=SIZES[S.size]||pdfSize||SIZES.A4;const lg=Math.max(...pts),st=Math.min(...pts);
+  [W,H]=S.orient==='l'?[lg,st]:[st,lg];if(FOLDS[S.fold].dims)[W,H]=FOLDS[S.fold].dims(st,lg);
+  TH=S.gsm*.00095*(S.stock==='uncoated'?1.25:S.stock==='silk'?1:.88);G=TH*1.35+.03;
+  const def=FOLDS[S.fold],sw=noDir()?0:+S.dir,cr=creases(S.fold);
+  bends=sw?def.make(H,W,cr):def.make(W,H,cr);voids=[];cut=null;
+  if(sw)bends.forEach(b=>b.ax=1-b.ax);
+  maxT=Math.max(1,bends.length);lines=[[],[]];
+  if(def.cut==='slit'){ // long side in four, short side in two, middle half of the long crease cut open
+    maxT=3;const a=W>=H?0:1,L=lim()[a],q=L/4,mk=(p,sg)=>({p,r:G,sg,flips:[],b:0});
+    lines[a]=[mk(q,1),mk(2*q,-1),mk(3*q,1)];lines[1-a]=[mk(lim()[1-a]/2,1)];cut={ax:1-a,at:lim()[1-a]/2,from:q,to:3*q};
+  }
+  const done=[];
+  bends.forEach((b,bi)=>{
+    let hi=0,lo=0;const N=41;
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const p=[W*(i+.5)/N,H*(j+.5)/N,0];for(const o of done){bendPoint(o.c,p[o.ax],p[2]);p[o.ax]=R[0];p[2]=R[1]}hi=Math.max(hi,p[2]);lo=Math.min(lo,p[2])}
+    const step=(hi-lo)+G;
+    b.h.forEach(h=>h.r=(h[1]>0?hi:-lo)+G/2+h[2]*step/2);
+    // crease lines in opened-sheet millimetres
+    const same=done.filter(o=>o.ax===b.ax),Lx=lim()[b.ax],map=u=>{let s=1;for(const o of same){bendPoint(o.c,u,0);if(Math.cos(R[2])<0)s=-s;u=R[0]}return[u,s]};
+    const flips=[];done.filter(o=>o.ax!==b.ax).forEach(o=>lines[o.ax].filter(l=>l.b===o.bi).forEach(l=>flips.push(l.p)));
+    let base=1;{let u=lim()[1-b.ax]-.5;for(const o of done)if(o.ax!==b.ax){bendPoint(o.c,u,0);if(Math.cos(R[2])<0)base=-base;u=R[0]}} // which way the far end faces by now
+    b.h.forEach(h=>{let a=map(0);for(let u=.5;u<=Lx;u+=.5){const c=map(u);if((a[0]-h[0])*(c[0]-h[0])<=0&&Math.abs(c[0]-a[0])>.2&&a[0]!==h[0])lines[b.ax].push({p:u-.5+.5*(h[0]-a[0])/(c[0]-a[0]),r:h.r,sg:h[1]*c[1]*base,flips,b:bi});a=c}});
+    done.push({ax:b.ax,bi,c:buildBend(b,1,1,0)});
+  });
+  if(def.voids)voids=sw?def.voids(H,W).map(v=>[v[2],v[3],v[0],v[1]]):def.voids(W,H);
+  if(def.cut==='corner')voids=[[0,lines[0][0].p+2,0,lines[1][0].p+2]]; // the shared corner is trimmed away, 2 mm clear of both creases
+  buildGrid();
+}
+
+/* ---------- Mesh ---------- */
+let gx,gv,nx,nv,P,E4,ok,near4,dup=-1,geoF,geoB,geoE,relief;
+function axisLines(L,ls,step,extra=[]){
+  const a=[...extra],n=Math.max(8,Math.round(L/step));for(let i=0;i<=n;i++)a.push(L*i/n);
+  ls.forEach(l=>{const w=Math.PI*l.r;for(let i=-6;i<=6;i++)a.push(l.p+w*i/12);[1.2,3,6,9,12,16,20,25].forEach(d=>a.push(l.p-w/2-d,l.p+w/2+d))});
+  a.sort((x,y)=>x-y);const o=[0];for(const x of a)if(x-o[o.length-1]>.015&&x<L-.015)o.push(x);o.push(L);return Float64Array.from(o);
+}
+function buildGrid(){
+  gx=axisLines(W,lines[0],7,voids.flatMap(v=>[v[0],v[1]]));gv=axisLines(H,lines[1],7,voids.flatMap(v=>[v[2],v[3]]));dup=-1;
+  const near=(g,v)=>{let b=0;g.forEach((x,i)=>{if(Math.abs(x-v)<Math.abs(g[b]-v))b=i});g[b]=v;return b};
+  if(cut){ // the cut line exists twice, once for each lip
+    const g=cut.ax?gv:gx,o=cut.ax?gx:gv,a=near(g,cut.at),d=Array.from(g);d.splice(a,0,cut.at);dup=a;near(o,cut.from);near(o,cut.to);
+    if(cut.ax)gv=Float64Array.from(d);else gx=Float64Array.from(d)}
+  nx=gx.length;nv=gv.length;
+  const quad=(k,j)=>{if(k<0||j<0||k>=nx-1||j>=nv-1)return false;
+    for(const q of voids)if(gx[k]>=q[0]-.02&&gx[k+1]<=q[1]+.02&&gv[j]>=q[2]-.02&&gv[j+1]<=q[3]+.02)return false;
+    if(cut&&(cut.ax?j:k)===dup){const o=cut.ax?gx:gv,i=cut.ax?k:j;if(o[i]>=cut.from-1e-6&&o[i+1]<=cut.to+1e-6)return false}return true};
+  const n=nx*nv;P=new Float64Array(n*3);relief=new Float32Array(n);ok=new Uint8Array(n);near4=new Int32Array(n*4);
+  const terms=[];lines.forEach((ls,ax)=>ls.forEach(l=>terms.push([ax,l])));
+  const hump=(u,l,L)=>{const s=55,g=x=>s*(1-Math.exp(-Math.abs(x-l.p)/s)),t=u/L;return g(u)-(g(0)*(1-t)+g(L)*t)};
+  for(let j=0,i=0;j<nv;j++)for(let k=0;k<nx;k++,i++){
+    const x=gx[k],v=gv[j];let h=.35*Math.sin(x*.021+v*.013+1)*Math.sin(v*.017-x*.006);
+    for(const[ax,l]of terms){let e=l.sg;const o=ax?x:v;for(const q of l.flips)e*=Math.tanh((o-q)/14);h+=hump(ax?v:x,l,ax?H:W)*e*.17}
+    relief[i]=h;
+  }
+  const uvF=new Float32Array(n*2),uvB=new Float32Array(n*2),iF=[],iB=[],rim=[];
+  for(let j=0,i=0;j<nv;j++)for(let k=0;k<nx;k++,i++){uvF[i*2]=gx[k]/W;uvF[i*2+1]=1-gv[j]/H;uvB[i*2]=1-gx[k]/W;uvB[i*2+1]=1-gv[j]/H;
+    const br=quad(k,j),bl=quad(k-1,j),tr=quad(k,j-1),tl=quad(k-1,j-1);ok[i]=br||bl||tr||tl?1:0;
+    let l=bl||tl?1:0,rr=br||tr?1:0,u=tl||tr?1:0,d=bl||br?1:0;
+    if(cut&&cut.ax){if(j===dup&&d)d=2;if(j===dup+1&&u)u=2}else if(cut){if(k===dup&&rr)rr=2;if(k===dup+1&&l)l=2}
+    near4.set([i-l,i+rr,i-u*nx,i+d*nx],i*4);
+    if(br){const a=i,b=i+1,c=i+nx,d=c+1;iF.push(a,c,b,b,c,d);iB.push(a,b,c,b,d,c);
+      if(!quad(k,j-1))rim.push(a,b);if(!quad(k+1,j))rim.push(b,d);if(!quad(k,j+1))rim.push(d,c);if(!quad(k-1,j))rim.push(c,a)}}
+  const mk=(uv,ix,n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3).setUsage(THREE.DynamicDrawUsage));if(uv)g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e3);return g};
+  [geoF,geoB,geoE].forEach(g=>g&&g.dispose());
+  geoF=mk(uvF,iF,n);geoB=mk(uvB,iB,n);
+  E4=Int32Array.from(rim);const ie=[];for(let i=0;i<rim.length/2;i++){const a=i*4;ie.push(a,a+2,a+1,a+2,a+3,a+1)}
+  geoE=mk(null,ie,rim.length*2);
+  front.geometry=geoF;back.geometry=geoB;edge.geometry=geoE;
+}
+/* Pose the sheet. T counts bends: 1.4 = first bend done, second 40% done. */
+let radius=2,poseA=0,flipA=0,box=[0,0,0];
+function solve(T){
+  if(cut)return solveSlit(T);
+  const st=poseA,cs=bends.map((b,i)=>({ax:b.ax,p:clamp(T-i),c:null}));
+  bends.forEach((b,i)=>cs[i].c=cs[i].p>0?buildBend(b,cs[i].p,cs[i+1]?sm(0,.35,cs[i+1].p):0,st):null);
+  const keep=S.wear*(1-sm(0,.22,T))*(1-st*.5)+.0;
+  for(let j=0,i=0;j<nv;j++)for(let k=0;k<nx;k++,i++){
+    let x=gx[k],v=gv[j],w=relief[i]*keep;
+    for(const o of cs)if(o.c){if(o.ax){bendPoint(o.c,v,w);v=R[0]}else{bendPoint(o.c,x,w);x=R[0]}w=R[1]}
+    P[i*3]=x;P[i*3+1]=w;P[i*3+2]=v;
+  }
+}
+/* The slit cross. Seen from above, the raised sheet is two parallel walls; pushing the ends in turns the
+   middle into a diamond and then a plus. Each of the eight panels is a flat wall: hub point, direction,
+   distance from the hub and which side of the wall it is on. Creases are short curves between walls. */
+function solveSlit(T){
+  const sw=cut.ax===0,LX=sw?H:W,LV=sw?W:H,q=LX/4,hh=LV/2,t1=clamp(T),t2=clamp(T-1),g=clamp(T-2),D=Math.PI/180;
+  const th=90*D*t1,al=90*D*t2,w0=G*.55,L1=w0*Math.PI/2,ca=Math.cos(al)*q,close=g*.985,keep=S.wear*(1-sm(0,.22,T)),e=1.7;
+  const wall=(i)=>{const b=135*D+(i*90-135)*D*(1-close),o=(i-1.5)*G*1.6*g;return[-Math.sin(b)*o,Math.cos(b)*o,b]}; // 0 right, 1 front, 2 left, 3 back
+  const w=g>0?[0,1,2,3].map(wall):null,A=(h,a)=>g>0?w[a]:h;
+  const cells=[1,-1].map(f=>[A([-ca,0,Math.PI],2),A([-ca,0,f*al],f>0?1:3),A([ca,0,f*(Math.PI-al)],f>0?1:3),A([ca,0,0],0)].map((c,i)=>({x:c[0],z:c[1],cx:Math.cos(c[2]),cz:Math.sin(c[2]),n:f*(i%2?1:-1),up:i%2?1:-1,d0:[-q,q,q,-q][i]})));
+  const seg=(c,u,wd)=>{const d=c.d0+c.up*u;return[c.x+c.cx*d-c.cz*wd*c.n,c.z+c.cz*d+c.cx*wd*c.n]};
+  const y0=sw?90:0,yaw=mix(y0,sw?225:-135,g)*D,cy=Math.cos(yaw),sy=Math.sin(yaw),tl=sm(.5,1,g)*Math.PI/2,ct=Math.cos(tl),st=Math.sin(tl);
+  for(let j=0,i=0;j<nv;j++)for(let k=0;k<nx;k++,i++){
+    const a=sw?gv[j]:gx[k],b=sw?W-gx[k]:gv[j],u=a-LX/2,f=(sw?k<=dup:j>dup)?0:1,s=Math.abs(b-hh);
+    let wd,Y;if(th<1e-5){wd=s;Y=0}else{const m=Math.min(s,L1),ph=th*m/L1,ra=L1/th,rest=s-m;wd=ra*Math.sin(ph)+rest*Math.cos(ph);Y=ra*(1-Math.cos(ph))+rest*Math.sin(ph)}
+    const cs=cells[f];let ci=u<-q?0:u<0?1:u<q?2:3,p,cr=u<-q/2?-q:u<q/2?0:q;
+    if(Math.abs(u-cr)<e){const l=cs[cr<0?0:cr?2:1],r=cs[cr<0?1:cr?3:2],p0=seg(l,cr-e,wd),p1=seg(r,cr+e,wd),t=(u-cr+e)/(2*e),t2=t*t,t3=t2*t,h0=2*t3-3*t2+1,h1=t3-2*t2+t,h3=t3-t2,m=2*e;
+      p=[h0*p0[0]+h1*m*l.cx*l.up+(1-h0)*p1[0]+h3*m*r.cx*r.up,h0*p0[1]+h1*m*l.cz*l.up+(1-h0)*p1[1]+h3*m*r.cz*r.up]}
+    else p=seg(cs[ci],u,wd);
+    const X=p[0]*cy-p[1]*sy,Z=p[0]*sy+p[1]*cy;Y+=relief[i]*keep;
+    P[i*3]=X;P[i*3+1]=Y*ct+Z*st;P[i*3+2]=-Y*st+Z*ct;
+  }
+}
+function place(){
+  // turn over, stand up, centre, drop on the table
+  let lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];const n=nx*nv,cf=Math.cos(flipA),sf=Math.sin(flipA),a=poseA*Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);
+  for(let i=0;i<n;i++){let x=P[i*3],w=P[i*3+1],v=P[i*3+2];const X=x*cf+w*sf,w2=-x*sf+w*cf;const Y=w2*ca-v*sa,Z=v*ca+w2*sa;P[i*3]=X;P[i*3+1]=Y;P[i*3+2]=Z;if(!ok[i])continue;
+    if(X<lo[0])lo[0]=X;if(X>hi[0])hi[0]=X;if(Y<lo[1])lo[1]=Y;if(Y>hi[1])hi[1]=Y;if(Z<lo[2])lo[2]=Z;if(Z>hi[2])hi[2]=Z}
+  const c=[(lo[0]+hi[0])/2,lo[1]-TH/2-.03,(lo[2]+hi[2])/2];box=[hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]];
+  const pf=geoF.attributes.position.array,pb=geoB.attributes.position.array,nf=geoF.attributes.normal.array,nb=geoB.attributes.normal.array;
+  for(let j=0,i=0;j<nv;j++)for(let k=0;k<nx;k++,i++){
+    const l=near4[i*4],r=near4[i*4+1],u=near4[i*4+2],d=near4[i*4+3];
+    const ax=P[r*3]-P[l*3],ay=P[r*3+1]-P[l*3+1],az=P[r*3+2]-P[l*3+2],bx=P[d*3]-P[u*3],by=P[d*3+1]-P[u*3+1],bz=P[d*3+2]-P[u*3+2];
+    let X=by*az-bz*ay,Y=bz*ax-bx*az,Z=bx*ay-by*ax;const m=1/(Math.hypot(X,Y,Z)||1);X*=m;Y*=m;Z*=m;
+    const t=TH/2,x=P[i*3]-c[0],y=P[i*3+1]-c[1],z=P[i*3+2]-c[2],q=i*3;
+    pf[q]=(x+X*t)*.01;pf[q+1]=(y+Y*t)*.01;pf[q+2]=(z+Z*t)*.01;nf[q]=X;nf[q+1]=Y;nf[q+2]=Z;
+    pb[q]=(x-X*t)*.01;pb[q+1]=(y-Y*t)*.01;pb[q+2]=(z-Z*t)*.01;nb[q]=-X;nb[q+1]=-Y;nb[q+2]=-Z;
+  }
+  const pe=geoE.attributes.position.array,ne=geoE.attributes.normal.array;
+  for(let i=0;i<E4.length;i+=2){const q=E4[i]*3,s=E4[i+1]*3,tx=pf[s]-pf[q],ty=pf[s+1]-pf[q+1],tz=pf[s+2]-pf[q+2],a=nf[q],b=nf[q+1],c2=nf[q+2];
+    let X=b*tz-c2*ty,Y=c2*tx-a*tz,Z=a*ty-b*tx;const l=1/(Math.hypot(X,Y,Z)||1);
+    for(let e=0;e<4;e++){const o=(i*2+e)*3,src=e&1?pb:pf,v=e>1?s:q;pe[o]=src[v];pe[o+1]=src[v+1];pe[o+2]=src[v+2];ne[o]=X*l;ne[o+1]=Y*l;ne[o+2]=Z*l}}
+  for(const g of[geoF,geoB,geoE]){g.attributes.position.needsUpdate=true;g.attributes.normal.needsUpdate=true}
+}
+/* Which panel ends up on top, and which way up it reads: used to lay out the sample. */
+let pressed=false,cover={},folded=[0,0,0],panels=[];
+function findCover(){
+  if(FOLDS[S.fold].book){panels=[{n:1,a:0,b:0,x:0,v:0,w:W,h:H,role:{in:'',out:''}}];cover={x:[0,W],v:[0,H],turn:{'0,0':0}};folded=[W,H,1];return}
+  const keep=[poseA,flipA];poseA=0;flipA=0;pressed=true;solve(maxT);pressed=false;
+  let best=-1e9,bi=0;for(let j=1;j<nv-1;j++)for(let k=1;k<nx-1;k++){const i=j*nx+k,near=lines[0].some(l=>Math.abs(l.p-gx[k])<20)||lines[1].some(l=>Math.abs(l.p-gv[j])<20);if(ok[i]&&!near&&P[i*3+1]>best+.02){best=P[i*3+1];bi=i}}
+  const j=bi/nx|0,k=bi%nx,x=gx[k],v=gv[j],cell=(L,ls,u)=>{const a=[0,...ls.map(l=>l.p).sort((p,q)=>p-q),L];for(let i=1;i<a.length;i++)if(u<=a[i])return[a[i-1],a[i]]};
+  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<nx*nv*3;i++){if(!ok[i/3|0])continue;lo[i%3]=Math.min(lo[i%3],P[i]);hi[i%3]=Math.max(hi[i%3],P[i])}
+  folded=[hi[0]-lo[0],hi[2]-lo[2],hi[1]-lo[1]];
+  if(cut)folded=[Math.max(W,H)/4,Math.min(W,H)/2-.1,folded[2]];
+  cover={x:cell(W,lines[0],x),v:cell(H,lines[1],v),turn:{}};
+  panels=[];
+  // which way up each outside panel reads once folded, in quarter turns
+  const at=(g,u)=>{let a=0;while(a<g.length-2&&g[a+1]<u)a++;return a},xs=[0,...lines[0].map(l=>l.p).sort((p,q)=>p-q),W],vs=[0,...lines[1].map(l=>l.p).sort((p,q)=>p-q),H];
+  for(let a=1;a<xs.length;a++)for(let b=1;b<vs.length;b++){const i=at(gv,(vs[b-1]+vs[b])/2)*nx+at(gx,(xs[a-1]+xs[a])/2),zy=q=>P[q*3+2]-2.5*P[q*3+1],dx=(zy(i+1)-zy(i))/(gx[i%nx+1]-gx[i%nx]),dv=(zy(i+nx)-zy(i))/(gv[(i/nx|0)+1]-gv[i/nx|0]);
+    const ny=(P[(i+nx)*3+2]-P[i*3+2])*(P[(i+1)*3]-P[i*3])-(P[(i+nx)*3]-P[i*3])*(P[(i+1)*3+2]-P[i*3+2]);
+    if(ok[i]){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const u of[xs[a-1]+3,xs[a]-3])for(const v of[vs[b-1]+3,vs[b]-3]){const q=(at(gv,v)*nx+at(gx,u))*3;x0=Math.min(x0,P[q]);x1=Math.max(x1,P[q]);z0=Math.min(z0,P[q+2]);z1=Math.max(z1,P[q+2])}
+      panels.push({a:a-1,b:b-1,x:xs[a-1],v:vs[b-1],w:xs[a]-xs[a-1],h:vs[b]-vs[b-1],y:P[i*3+1],cx:P[i*3],cz:P[i*3+2],up:ny>0?'in':'out',x0,x1,z0,z1,role:{in:'',out:''}})}
+    cover.turn[`${a-1},${b-1}`]=(Math.round(Math.atan2(dx,dv)/(Math.PI/2))+4)%4}
+  [poseA,flipA]=keep;namePanels();
+}
+
+/* Number the panels from the front cover outwards, and name the ones you see when it is folded. */
+function namePanels(){
+  const other={in:'out',out:'in'},bare=(p,over)=>{let n=0;for(let i=0;i<6;i++)for(let j=0;j<6;j++){const x=mix(p.x0,p.x1,(i+.5)/6),z=mix(p.z0,p.z1,(j+.5)/6);if(!panels.some(q=>q!==p&&over(q)&&x>q.x0-3&&x<q.x1+3&&z>q.z0-3&&z<q.z1+3))n++}return n/36};
+  if(FOLDS[S.fold].cut==='slit'){ // booklet pages; the inside is one uncut picture
+    const top=[3,2,1,8],bot=[4,5,6,7];for(const p of panels){const sw=cut.ax===0,c=sw?p.b:p.a,t=sw?p.a===1:p.b===0;p.n=(t?top:bot)[c];p.role.out=p.n===1?'Front cover':p.n===8?'Back cover':''}
+    panels.sort((p,q)=>p.n-q.n);return}
+  const c=panels.find(p=>Math.abs(p.x-cover.x[0])<1&&Math.abs(p.v-cover.v[0])<1)||panels[0];
+  panels.sort((p,q)=>Math.abs(p.b-c.b)-Math.abs(q.b-c.b)||Math.abs(p.a-c.a)-Math.abs(q.a-c.a)||p.a-q.a);panels.forEach((p,i)=>p.n=i+1);
+  const f=FIRST[S.fold];if(f!==undefined)for(const p of panels)if((+S.dir?p.b:p.a)===f)p.role.in=p.role.out='Folds in first';
+  const low=panels.reduce((m,p)=>p.y<m.y?p:m);
+  for(const p of panels){const t=bare(p,q=>q.y>p.y),u=bare(p,q=>q.y<p.y),nm=(f,side)=>(f>.9?'Also':'Partly')+` on the ${side}`;
+    if(p===c)p.role[p.up]='Front cover';else if(t>.05&&!p.role[p.up])p.role[p.up]=nm(t,'front');
+    if(p===low)p.role[other[p.up]]='Back cover';else if(u>.05&&!p.role[other[p.up]])p.role[other[p.up]]=nm(u,'back')}
+  const nm=FOLDS[S.fold].names;if(nm)for(const p of panels){const t=+S.dir&&!noDir()?nm(p.b,p.a):nm(p.a,p.b);if(t)[p.role.in,p.role.out]=t}
+}
+
+/* ---------- Print template ----------
+   One list of lines and words in millimetres, drawn either on the paper (canvas) or into a PDF. */
+const BLEED=3,INK={fold:'#e6007e',cut:'#d3261f',edge:'#8d8f91',safe:'#1c9ad6',text:'#17171a',soft:'#5d5c61'};
+const mctx=document.createElement('canvas').getContext('2d'),tw=(t,z,b)=>{mctx.font=`${b?700:400} 100px Helvetica,Arial,sans-serif`;return mctx.measureText(t).width*z/100};
+const flipped=side=>side==='out'&&+S.dir&&!noDir(); // level creases: page 1 is set the other way up
+function template(side,forPdf,mini){
+  const o=[],out=side==='out',mx=x=>out?W-x:x,L=(x1,y1,x2,y2,c,w,d)=>o.push({k:'l',x1,y1,x2,y2,c,w,d});
+  for(const p of panels){
+    const X=out?W-p.x-p.w:p.x,t=out?cover.turn[`${p.a},${p.b}`]:0,[pw,ph]=t%2?[p.h,p.w]:[p.w,p.h],role=p.role[side],slit=cut!==null,set=(t+(flipped(side)?2:0))%4,q=Math.min(pw,ph);
+    const tint=role==='Front cover'?'#ffd9ec':role==='Back cover'?'#dfe9ff':/on the/.test(role)?'#f1f0ed':role?'#fff3c4':'#ffffff';o.push({k:'r',x:X,y:p.v,w:p.w,h:p.h,c:tint});
+    const C=Math.cos(t*Math.PI/2),Sn=Math.sin(t*Math.PI/2),to=(x,y)=>[X+p.w/2+(x-pw/2)*C-(y-ph/2)*Sn,p.v+p.h/2+(x-pw/2)*Sn+(y-ph/2)*C];
+    const say=(s2,x,y,z,b,c)=>{z=Math.min(z,(pw-x-m)/Math.max(.01,tw(s2,1,b)));const a=to(x,y);o.push({k:'t',x:a[0],y:a[1],z,s:s2,r:t,b,c:c||INK.text})},m=Math.max(4,Math.min(9,q*.09));
+    const big=Math.min(ph*.3,pw*.42,48),z=mini?Math.min(ph*.11,pw*.13):Math.min(6.5,ph*.075);
+    let y=m+big*.74;say(String(p.n),m,y,big,1,slit&&!out?'#b9b8b4':0);
+    y+=z*1.6;say(role||(slit?(out?`Page ${p.n}`:`Behind page ${p.n}`):`Panel ${p.n}`),m,y,z*1.15,1);
+    if(mini)continue;
+    y+=z*1.35;say(out?'Outside':'Inside',m,y,z);y+=z*1.35;say(`${+pw.toFixed(1)} × ${+ph.toFixed(1)} mm`,m,y,z);
+    if(set&&y+z*1.6<ph-m){y+=z*1.35;say(set===2?'Set upside down':'Set sideways',m,y,z,1,INK.fold)}
+    const ax=pw-m-2,al=Math.min(14,ph*.2);[[ax,m+al,ax,m],[ax,m,ax-2,m+3],[ax,m,ax+2,m+3]].forEach(a=>{const A=to(a[0],a[1]),B=to(a[2],a[3]);L(A[0],A[1],B[0],B[1],INK.text,.35)});
+    if(q>30){const sx=X+5,sy=p.v+5,w=p.w-10,h=p.h-10;[[sx,sy,sx+w,sy],[sx+w,sy,sx+w,sy+h],[sx+w,sy+h,sx,sy+h],[sx,sy+h,sx,sy]].forEach(a=>L(...a,INK.safe,.15,[1,1.5]))}
+  }
+  // creases, split where the folding direction changes along the line
+  lines.forEach((ls,ax)=>ls.forEach(l=>{const len=ax?W:H,st=[0,...l.flips.slice().sort((a,b)=>a-b),len];
+    const no=voids.filter(q=>ax?l.p>q[2]-3&&l.p<q[3]+3:l.p>q[0]-3&&l.p<q[1]+3).map(q=>ax?[q[0],q[1]]:[q[2],q[3]]);if(cut&&ax===cut.ax)no.push([cut.from,cut.to]);
+    const both=cut&&ax!==cut.ax;
+    for(let i=1;i<st.length;i++){let spans=[[st[i-1],st[i]]];const mid=(st[i-1]+st[i])/2;let sg=l.sg;for(const q of l.flips)sg*=Math.sign(mid-q);if(out)sg=-sg;
+      for(const n of no)spans=spans.flatMap(([a,b])=>n[1]<=a||n[0]>=b?[[a,b]]:[[a,n[0]],[n[1],b]].filter(z=>z[1]-z[0]>.5));
+      for(const[e,f]of spans){const d=both?null:sg>0?[4,2]:[6,1.5,1,1.5],w=mini?.9:.3;
+        ax?L(mx(e),l.p,mx(f),l.p,INK.fold,w,mini?null:d):L(mx(l.p),e,mx(l.p),f,INK.fold,w,mini?null:d);
+        if(!mini){const word=both?'fold both ways':sg>0?'fold towards you':'fold away',tz=2.6;const n=tw(word,tz);if(ax){const x0=Math.min(mx(e),mx(f));if(Math.abs(f-e)>n+16)o.push({k:'t',x:x0+Math.abs(f-e)*.3-n/2,y:l.p-1.2,z:tz,s:word,r:0,c:INK.fold})}else if(f-e>n+16)o.push({k:'t',x:mx(l.p)-1.2,y:e+(f-e)*.3+n/2,z:tz,s:word,r:3,c:INK.fold})}}}}));
+  const cw=mini?1.1:.45;
+  if(cut){const a=cut.from,b=cut.to;cut.ax?L(mx(a),cut.at,mx(b),cut.at,INK.cut,cw):L(mx(cut.at),a,mx(cut.at),b,INK.cut,cw);if(!mini){const n=tw('CUT',5,1);cut.ax?o.push({k:'t',x:mx(cut.from+8)-(out?n:0),y:cut.at-1.6,z:5,s:'CUT',r:0,b:1,c:INK.cut}):o.push({k:'t',x:mx(cut.at)-1.6,y:cut.from+8+n,z:5,s:'CUT',r:3,b:1,c:INK.cut})}}
+  for(const q of voids){if(q[0]>0)L(mx(q[0]),q[2],mx(q[0]),q[3],INK.cut,cw);if(q[1]<W)L(mx(q[1]),q[2],mx(q[1]),q[3],INK.cut,cw);if(q[2]>0)L(mx(q[0]),q[2],mx(q[1]),q[2],INK.cut,cw);if(q[3]<H)L(mx(q[0]),q[3],mx(q[1]),q[3],INK.cut,cw);
+    if(q[1]-q[0]>30&&q[3]-q[2]>14)o.push({k:'t',x:Math.min(mx(q[0]),mx(q[1]))+6,y:(q[2]+q[3])/2,z:mini?Math.min(14,(q[1]-q[0])*.14):5,s:'Cut away',r:0,b:1,c:INK.cut})}
+  [[0,0,W,0],[W,0,W,H],[W,H,0,H],[0,H,0,0]].forEach(a=>L(...a,INK.edge,mini?.6:.2));
+  if(forPdf&&flipped(side))for(const e of o){if(e.k==='l'){e.x1=W-e.x1;e.x2=W-e.x2;e.y1=H-e.y1;e.y2=H-e.y2}else if(e.k==='r'){e.x=W-e.x-e.w;e.y=H-e.y-e.h}else{e.x=W-e.x;e.y=H-e.y;e.r=(e.r+2)%4}}
+  return o;
+}
+function paintOps(x,ops){for(const e of ops){if(e.k==='r'){x.fillStyle=e.c;x.fillRect(e.x,e.y,e.w,e.h)}
+  else if(e.k==='l'){x.strokeStyle=e.c;x.lineWidth=Math.max(e.w,.35);x.setLineDash(e.d||[]);x.beginPath();x.moveTo(e.x1,e.y1);x.lineTo(e.x2,e.y2);x.stroke()}
+  else{x.save();x.translate(e.x,e.y);x.rotate(e.r*Math.PI/2);x.fillStyle=e.c;x.textAlign='left';x.font=`${e.b?700:400} ${e.z}px Helvetica,Arial,sans-serif`;x.fillText(e.s,0,0);x.restore()}}x.setLineDash([])}
+/* A small PDF writer: vector lines and Helvetica text, millimetres in, trim and bleed boxes out. */
+function templatePdf(){
+  const K=72/25.4,f=n=>(+n).toFixed(3),rgb=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' '),esc=t=>t.replace(/[\\()]/g,'\\$&');
+  const draw=(ops,h,bx,by,k=1)=>{const X=x=>f((x*k+bx)*K),Y=y=>f((h-(y*k+by))*K);return ops.map(e=>e.k==='r'?`${rgb(e.c)} rg ${X(e.x)} ${Y(e.y+e.h)} ${f(e.w*k*K)} ${f(e.h*k*K)} re f`
+    :e.k==='l'?`${rgb(e.c)} RG ${f(e.w*k*K)} w [${(e.d||[]).map(d=>f(d*K)).join(' ')}] 0 d ${X(e.x1)} ${Y(e.y1)} m ${X(e.x2)} ${Y(e.y2)} l S`
+    :`BT ${rgb(e.c)} rg /${e.b?'B':'R'} ${f(e.z*k*K)} Tf ${[[1,0,0,1],[0,-1,1,0],[-1,0,0,-1],[0,1,-1,0]][e.r].join(' ')} ${X(e.x)} ${Y(e.y)} Tm (${esc(e.s)}) Tj ET`).join('\n')};
+  const pg=[];for(const side of['out','in']){const w=W+2*BLEED,h=H+2*BLEED;pg.push({w,h,c:draw(template(side,true),h,BLEED,BLEED),trim:1})}
+  // page 3: the setup on one A4
+  const o=[],T=(s,x,y,z,b,c)=>o.push({k:'t',x,y,z,s,r:0,b,c:c||INK.text}),wrap=(s,x,y,z,mw,b)=>{let l='';for(const w of s.split(' ')){if(l&&tw(l+' '+w,z,b)>mw){T(l,x,y,z,b);y+=z*1.4;l=w}else l=l?l+' '+w:w}T(l,x,y,z,b);return y+z*1.4};
+  T(FOLDS[S.fold].name,18,28,10,1);T(`Sheet ${Math.round(W)} × ${Math.round(H)} mm, folds to ${Math.round(folded[0])} × ${Math.round(folded[1])} mm`,18,36,4.4,0,INK.soft);
+  const k=Math.min(84/W,84/H),dh=H*k;let c3='';[['out',18,'Page 1: outside'],['in',108,'Page 2: inside']].forEach(([sd,x,t])=>{T(t,x,48,4.6,1);c3+=draw(template(sd,true,true),297,x,52,k)+'\n'});
+  let y=52+dh+11;T('Creases',18,y,5,1);y+=7;
+  const pos=(ax,sd)=>lines[ax].map(l=>{let v=l.p;if(sd==='out'){if(!ax)v=W-v;if(flipped(sd))v=(ax?H:W)-v}return +v.toFixed(1)}).sort((a,b)=>a-b).join(', ');
+  for(const[sd,t]of[['out','Outside'],['in','Inside']]){const a=[];if(lines[0].length)a.push(`${pos(0,sd)} mm from the left`);if(lines[1].length)a.push(`${pos(1,sd)} mm from the top`);y=wrap(`${t}: ${a.join('; ')}`,18,y,4,174)}
+  if(cut)y=wrap(`Slit: ${+(cut.to-cut.from).toFixed(1)} mm long, centred on the long middle crease.`,18,y,4,174);
+  if(voids.length)y=wrap(`Cut away (outlined in red): ${voids.map(q=>`${+(q[1]-q[0]).toFixed(1)} × ${+(q[3]-q[2]).toFixed(1)}`).join(', ')} mm.`,18,y,4,174);
+  y+=4;T('Fold it, inside facing you',18,y,5,1);y+=7;steps().forEach((t,i)=>y=wrap(`${i+1}. ${t}`,18,y,4,174));
+  y+=4;T('Set it up',18,y,5,1);y+=7;
+  const edge=(W>=H)!==!!flipped('out')?'short':'long';
+  for(const t of['Pages 1 and 2 are true size with 3 mm bleed all round. Run backgrounds and photos out to the page edge.','The arrow in each panel points to the top of that panel. Turn the artwork where it says so.','Keep text inside the blue dotted lines, 5 mm from every edge and crease.','Delete the template, or hide its layer, before you export for print.',`Test at home: print pages 1 and 2 at 100%, double-sided, flipped on the ${edge} edge.`])y=wrap(t,18,y,4,174);
+  y+=3;o.push({k:'l',x1:18,y1:y,x2:34,y2:y,c:INK.fold,w:.4,d:[4,2]},{k:'l',x1:78,y1:y,x2:94,y2:y,c:INK.fold,w:.4,d:[6,1.5,1,1.5]},{k:'l',x1:138,y1:y,x2:154,y2:y,c:INK.cut,w:.5});T('fold towards you',36,y+1.2,3.6);T('fold away',96,y+1.2,3.6);T('cut',156,y+1.2,3.6);
+  pg.push({w:210,h:297,c:c3+draw(o,297,0,0)});
+  const ob=[];ob[1]='<</Type/Catalog/Pages 2 0 R>>';ob[2]=`<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_,i)=>`${5+i*2} 0 R`).join(' ')}]>>`;
+  ob[3]='<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>';ob[4]='<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>';
+  pg.forEach((p,i)=>{const b=`[0 0 ${f(p.w*K)} ${f(p.h*K)}]`,t=p.trim?`/BleedBox${b}/TrimBox[${f(BLEED*K)} ${f(BLEED*K)} ${f((p.w-BLEED)*K)} ${f((p.h-BLEED)*K)}]`:'';ob[5+i*2]=`<</Type/Page/Parent 2 0 R/MediaBox${b}${t}/Resources<</Font<</R 3 0 R/B 4 0 R>>>>/Contents ${6+i*2} 0 R>>`;ob[6+i*2]=`<</Length ${p.c.length}>>stream\n${p.c}\nendstream`});
+  let d='%PDF-1.4\n';const at=[];for(let i=1;i<ob.length;i++){at[i]=d.length;d+=`${i} 0 obj\n${ob[i]}\nendobj\n`}
+  const xr=d.length;d+=`xref\n0 ${ob.length}\n0000000000 65535 f \n${at.slice(1).map(a=>String(a).padStart(10,'0')+' 00000 n \n').join('')}trailer<</Size ${ob.length}/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`;
+  return Uint8Array.from(d,c=>c.charCodeAt(0)&255);
+}
+
+/* ---------- Scene ---------- */
+const canvas=$('gl');let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true})}catch(e){fail(e);throw e}
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.autoClear=true;
+const mobile=matchMedia('(pointer:coarse)').matches,TEX=mobile?2048:4096,ANISO=renderer.capabilities.getMaxAnisotropy();
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.2,120);
+const ctl=new OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.09;ctl.maxPolarAngle=Math.PI/2-.03;ctl.minDistance=1.2;ctl.maxDistance=40;
+const key=new THREE.DirectionalLight(0xffffff,2.35),dome=new THREE.DirectionalLight(0xffffff,1.15);
+for(const l of[key,dome]){l.castShadow=true;l.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);l.shadow.camera.near=1;l.shadow.camera.far=40;scene.add(l,l.target)}
+
+{ // softboxes in a dim room: only seen as reflections in the paper coating
+  const es=new THREE.Scene(),wall=new THREE.Mesh(new THREE.BoxGeometry(20,12,20),new THREE.MeshBasicMaterial({color:0x8c8a88,side:THREE.BackSide}));es.add(wall);
+  const pan=(x,y,z,w,h,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(i,i,i),side:THREE.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);es.add(m)};
+  pan(-5,5.5,-5,6,5,5);pan(7,4,2,2,6,2.5);pan(0,5.8,3,7,1.2,3);
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.03).texture;scene.environmentIntensity=.36;pm.dispose();
+}
+function fibre(){ // paper grain as a height map
+  const n=512,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
+  let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<n*n;i++){const g=118+rnd()*20;d.data.set([g,g,g,255],i*4)}x.putImageData(d,0,0);x.lineCap='round';
+  for(let i=0;i<5200;i++){const a=rnd()*6.28,l=5+rnd()*18,px=rnd()*n,py=rnd()*n,b=(rnd()-.5)*1.2,g=rnd()>.5?255:0;x.strokeStyle=`rgba(${g},${g},${g},${.03+rnd()*.1})`;x.lineWidth=.6+rnd()*1.6;
+    for(const ox of[0,-n,n])for(const oy of[0,-n,n]){if(px+ox<-30||px+ox>n+30||py+oy<-30||py+oy>n+30)continue;x.beginPath();x.moveTo(px+ox,py+oy);x.quadraticCurveTo(px+ox+Math.cos(a)*l/2+b*9,py+oy+Math.sin(a)*l/2+b*9,px+ox+Math.cos(a)*l,py+oy+Math.sin(a)*l);x.stroke()}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANISO;return t;
+}
+const grain=fibre();
+const art=['in','out'].map(()=>{const c=document.createElement('canvas');c.width=c.height=4;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return{c,t}});
+const physChunk=THREE.ShaderChunk.lights_physical_pars_fragment.replace('void RE_Direct_Physical(','uniform sampler2D uOther;uniform float uTrans;\nvoid RE_Direct_Physical(')
+  .replace('vec3 irradiance = dotNL * directLight.color;',`vec3 irradiance = dotNL * directLight.color;
+  float through=saturate(-dot(geometryNormal,directLight.direction));
+  #ifdef USE_MAP
+  if(through>0.){vec3 o=texture2D(uOther,vec2(1.-vMapUv.x,vMapUv.y)).rgb;reflectedLight.directDiffuse+=through*directLight.color*RECIPROCAL_PI*uTrans*(o*.85+.15)*material.diffuseColor*vec3(1.,.95,.86);}
+  #endif`);
+const paper=(i,map,other)=>{const m=new THREE.MeshPhysicalMaterial({map:map||art[i].t,bumpMap:grain,roughnessMap:null});m.userData.u={uOther:{value:other||art[1-i].t},uTrans:{value:.2},uFin:{value:null},uFOn:{value:0},uFC:{value:new THREE.Color()},uFP:{value:new THREE.Vector2()}};
+  m.onBeforeCompile=s=>{Object.assign(s.uniforms,m.userData.u);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>',physChunk+'\nuniform sampler2D uFin;uniform float uFOn;uniform vec3 uFC;uniform vec2 uFP;')
+   .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nfloat finM=uFOn>.5?texture2D(uFin,vMapUv).r:0.;diffuseColor.rgb=mix(diffuseColor.rgb,uFP.x>.5?uFC:diffuseColor.rgb*.96,finM);metalnessFactor=mix(metalnessFactor,uFP.x,finM);roughnessFactor=mix(roughnessFactor,uFP.y,finM);')
+   .replace('#include <lights_fragment_maps>','#include <lights_fragment_maps>\nradiance*=1.+finM*(uFP.x>.5?2.6:1.2);')};return m};
+const mF=paper(0),mB=paper(1),mE=new THREE.MeshStandardMaterial({color:0xf1efe9,roughness:.95,side:THREE.DoubleSide});
+const E=new THREE.BufferGeometry(),front=new THREE.Mesh(E,mF),back=new THREE.Mesh(E,mB),edge=new THREE.Mesh(E,mE);
+for(const m of[front,back,edge]){m.castShadow=m.receiveShadow=true;m.frustumCulled=false;scene.add(m)}
+const bounce=new THREE.HemisphereLight(0xffffff,0xffffff,1.5);bounce.color.setScalar(.12);scene.add(bounce);
+const bgCol=new THREE.Color(),fu={uSum:{value:1},uKind:{value:0},uPic:{value:null},uPicA:{value:1},uFlat:{value:0}};
+const floorM=new THREE.MeshLambertMaterial({color:0xffffff});
+floorM.onBeforeCompile=s=>{Object.assign(s.uniforms,fu);s.vertexShader=s.vertexShader.replace('void main() {','varying vec2 vP;void main(){vP=position.xy;');
+  s.fragmentShader=s.fragmentShader.replace('void main() {',`varying vec2 vP;float h2(vec2 p){p=fract(p*vec2(.1031,.1137));p+=dot(p,p.yx+33.3);return fract((p.x+p.y)*p.x*7.);}
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f*=f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+  uniform int uKind;uniform sampler2D uPic;uniform float uPicA,uFlat;
+  vec3 surf(vec2 p,vec3 c){
+    if(uKind==1){vec2 u=vec2(p.x/9./uPicA*1.,p.y/9.);u=vec2(u.x,u.y)+.5;u=abs(mod(u,2.)-1.);return texture2D(uPic,vec2(1.-u.x,1.-u.y)).rgb;}
+    return c;}
+  void main(){`);s.fragmentShader=s.fragmentShader
+  .replace('#include <lights_lambert_pars_fragment>',THREE.ShaderChunk.lights_lambert_pars_fragment.replace('void RE_Direct_Lambert(','uniform float uSum;\nvoid RE_Direct_Lambert(').replace('reflectedLight.directDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );','reflectedLight.directDiffuse += directLight.color*uSum*material.diffuseColor;'))
+  .replace(/vec3 outgoingLight = [^;]+;/,'vec3 outgoingLight = reflectedLight.directDiffuse*.9+diffuseColor.rgb*.1;outgoingLight*=1.+((vn(vP*1.3)-.5)*.03+(vn(vP*7.)-.5)*.022+(vn(vP*46.)-.5)*.04+(vn(vP*120.)-.5)*.05)*exp(-length(vP)*.12)*(uKind==0?1.:.35)*(1.-uFlat);')
+  .replace('#include <map_fragment>','#include <map_fragment>\nif(uFlat<.5&&uKind>0)diffuseColor.rgb=mix(surf(vP,diffuseColor.rgb),diffuseColor.rgb,smoothstep(18.,70.,length(vP)));')};
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(400,400),floorM);floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+
+/* ---------- Progressive renderer: many light, lens and pixel samples averaged ---------- */
+const FT=renderer.extensions.has('EXT_color_buffer_float')?THREE.FloatType:THREE.HalfFloatType;
+const rt=(t,depth)=>new THREE.WebGLRenderTarget(4,4,{type:t,depthBuffer:depth,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter});
+let shot=rt(THREE.HalfFloatType,true),acc=[rt(FT,false),rt(FT,false)],nS=0,Kmove=6;
+const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2)),qs=new THREE.Scene(),qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);quad.frustumCulled=false;qs.add(quad);
+const vs='varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
+const mAvg=new THREE.ShaderMaterial({vertexShader:vs,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{a:{value:null},b:{value:null},k:{value:1}},fragmentShader:'varying vec2 q;uniform sampler2D a,b;uniform float k;void main(){vec4 n=min(texture2D(b,q),vec4(12.));gl_FragColor=k>=1.?n:mix(texture2D(a,q),n,k);}'});
+const mOut=new THREE.ShaderMaterial({vertexShader:vs,depthTest:false,depthWrite:false,toneMapped:false,uniforms:{a:{value:null},asp:{value:1}},fragmentShader:`varying vec2 q;uniform sampler2D a;uniform float asp;
+vec3 neutral(vec3 c){float s=.8,x=min(c.r,min(c.g,c.b)),o=x<.08?x-6.25*x*x:.04;o*=.35;c-=o;float p=max(c.r,max(c.g,c.b));if(p<s)return c;float d=1.-s,n=1.-d*d/(p+d-s);c*=n/p;float g=1.-1./(.15*(p-n)+1.);return mix(c,vec3(n),g);}
+void main(){vec3 c=texture2D(a,q).rgb;vec2 v=(q-.5)*vec2(asp,1.)/max(asp,1.);v-=vec2(-.05,.06);c*=1.05-.5*dot(v,v)*1.5;c=neutral(max(c,0.));c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));
+float r=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);gl_FragColor=vec4(c+(r-.5)/255.*1.5,1.);}`});
+const hal=(i,b)=>{let f=1,r=0;for(i++;i>0;i=Math.floor(i/b)){f/=b;r+=f*(i%b)}return r};
+let vw=0,vh=0,busy=false;
+function setRes(w,h){vw=w;vh=h;renderer.setPixelRatio(1);renderer.setSize(w,h,false);shot.setSize(w,h);acc.forEach(a=>a.setSize(w,h));mOut.uniforms.asp.value=w/h}
+function resize(){if(busy)return;const r=$('stage').getBoundingClientRect();if(r.width<2||r.height<2)return;let d=Math.min(devicePixelRatio||1,2);const cap=mobile?1.6e6:3.4e6;d=Math.min(d,Math.sqrt(cap/(r.width*r.height)));
+  setRes(Math.round(r.width*d),Math.round(r.height*d));cam.aspect=r.width/r.height;cam.updateProjectionMatrix();dirty=true}
+const LIGHT={soft:{s:.42,k:2.1,d:1.5,el:52},window:{s:.17,k:2.6,d:1.05,el:36},sun:{s:.012,k:3.0,d:.8,el:42}};
+const vA=new THREE.Vector3(),vB=new THREE.Vector3(),vD=new THREE.Vector3(),camP=new THREE.Vector3(),camQ=new THREE.Quaternion();
+function sample(i,blur){
+  const L=LIGHT[S.light],az=S.ang*Math.PI/180,el=L.el*Math.PI/180,Rr=radius*1.12;
+  vD.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
+  vA.set(0,1,0).cross(vD).normalize();vB.copy(vD).cross(vA);
+  const r=Math.sqrt(hal(i,2))*L.s,t=hal(i,3)*6.2832;
+  key.position.copy(vD).addScaledVector(vA,Math.cos(t)*r).addScaledVector(vB,Math.sin(t)*r).normalize();key.position.y=Math.max(key.position.y,.08);key.position.multiplyScalar(16);
+  const cy=Math.sqrt(1-hal(i,5)*.985),sy=Math.sqrt(1-cy*cy),p=hal(i,7)*6.2832;dome.position.set(Math.cos(p)*sy,cy,Math.sin(p)*sy).multiplyScalar(16);
+  for(const l of[key,dome]){const c=l.shadow.camera;if(c.right!==Rr){c.left=c.bottom=-Rr;c.right=c.top=Rr;c.updateProjectionMatrix()}l.shadow.bias=-.0002;l.shadow.normalBias=.0035;l.shadow.radius=blur}
+  key.intensity=L.k;dome.intensity=L.d;fu.uSum.value=1/(L.k+L.d);
+  let jx=hal(i,2)-.5,jy=hal(i,3)-.5;
+  camP.copy(cam.position);camQ.copy(cam.quaternion);
+  const ap=S.dof*.012*camP.distanceTo(ctl.target);
+  if(ap>0){const a=hal(i,11)*6.2832,q=Math.sqrt(hal(i,13))*ap;vA.set(1,0,0).applyQuaternion(camQ);vB.set(0,1,0).applyQuaternion(camQ);cam.position.addScaledVector(vA,Math.cos(a)*q).addScaledVector(vB,Math.sin(a)*q);const s=vh/2/Math.tan(cam.fov*Math.PI/360)/Math.max(.5,focus.distanceTo(camP));jx-=Math.cos(a)*q*s;jy+=Math.sin(a)*q*s}
+  cam.setViewOffset(vw,vh,jx,jy,vw,vh);
+  cam.updateMatrixWorld();
+  renderer.setRenderTarget(shot);renderer.render(scene,cam);
+  cam.position.copy(camP);cam.quaternion.copy(camQ);cam.clearViewOffset();cam.updateMatrixWorld();
+  mAvg.uniforms.a.value=acc[0].texture;mAvg.uniforms.b.value=shot.texture;mAvg.uniforms.k.value=1/(nS+1);quad.material=mAvg;
+  renderer.setRenderTarget(acc[1]);renderer.render(qs,qc);acc.reverse();nS++;
+}
+function present(){quad.material=mOut;mOut.uniforms.a.value=acc[0].texture;renderer.setRenderTarget(null);renderer.render(qs,qc)}
+const focus=new THREE.Vector3();
+
+/* ---------- Artwork ---------- */
+let pdfSize=null;const files=new Map(); // id -> {name, blob, kind, doc, n, crop, canvas, cache}
+const px=()=>{const s=TEX/Math.max(W,H);return Math.min(s,mobile?8:14)};
+function sampleArt(x,side,w,h){ // units: mm. A made-up swim event, laid out on the current panels.
+  const F='"Instrument Sans",system-ui,sans-serif',txt=(s,X,Y,z,wt=400,al='left')=>{x.font=`${wt} ${z}px ${F}`;x.textAlign=al;x.fillText(s,X,Y)};
+  const wave=(y,a,l,ph,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(-5,h+5);x.lineTo(-5,y);for(let i=-5;i<=w+5;i+=2)x.lineTo(i,y+Math.sin(i/l+ph)*a+Math.sin(i/l*2.3+ph*2)*a*.25);x.lineTo(w+5,h+5);x.fill()};
+  const m=Math.min(w,h);
+  if(side==='in'){
+    x.fillStyle='#ffd0bd';x.fillRect(0,0,w,h);
+    x.fillStyle='#ff5a36';x.beginPath();x.arc(w*.7,h*.4,m*.27,0,7);x.fill();
+    wave(h*.42,m*.018,w*.06,0,'#8fb4ff');wave(h*.5,m*.02,w*.075,1.4,'#4f7bf5');wave(h*.6,m*.022,w*.09,2.6,'#1d3fd8');wave(h*.76,m*.022,w*.11,.6,'#10247f');
+    x.fillStyle='#10247f';const z=Math.min(w*.115,h*.15);txt('Harbour',w*.05,h*.05+z*.8,z,700);txt('Swim 2027',w*.05,h*.05+z*1.75,z,700);
+    x.fillStyle='#fff';const c=[['Short course','750 m','Start 10:00, pier 3'],['Harbour mile','1,609 m','Start 11:15, pier 3'],['Long course','3,800 m','Start 12:30, lock gate']],b=Math.min(w/3*.085,h*.034);
+    c.forEach((r,i)=>{const X=w*(i/3)+w*.05;txt(r[1],X,h*.855,b*1.9,700);txt(r[0],X,h*.895,b,600);txt(r[2],X,h*.93,b*.82)});
+  }else{
+    x.fillStyle='#ff5a36';x.fillRect(0,0,w,h);
+    const xs=[0,...lines[0].map(l=>w-l.p).sort((a,b)=>a-b),w],vs=[0,...lines[1].map(l=>l.p).sort((a,b)=>a-b),h],cx=[w-cover.x[1],w-cover.x[0]];
+    const copy=[['What to bring','A bright cap, goggles and','a towel. Wetsuits are fine','below 18 °C water.'],['Getting there','Ferry 4 stops at the pier.','Bikes park free along the','north quay all day.'],['On the day','Check in one hour before','your start. Hot soup waits','at the finish.'],['Safety','Kayaks follow every group.','Raise one arm and they','come straight to you.']];let n=0;
+    for(let j=1;j<vs.length;j++)for(let i=1;i<xs.length;i++){
+      const X=xs[i-1],Y=vs[j-1],bw=xs[i]-X,bh=vs[j]-Y,cv=Math.abs(X-cx[0])<3&&Math.abs(Y-cover.v[0])<3;
+      x.save();x.beginPath();x.rect(X-.3,Y-.3,bw+.6,bh+.6);x.clip();const[pw,ph]=turnTo(x,X,Y,bw,bh,cover.turn[`${xs.length-1-i},${j-1}`]);const q=Math.min(pw,ph*.72);
+      if(cv){x.fillStyle='#1d3fd8';x.fillRect(-1,-1,pw+2,ph+2);x.fillStyle='#ff5a36';x.beginPath();x.arc(pw*.5,ph*.62,q*.36,0,7);x.fill();
+        ['#8fb4ff','#4f7bf5','#10247f'].forEach((c,k)=>{x.fillStyle=c;x.beginPath();x.moveTo(-1,ph+1);for(let a=-1;a<=pw+2;a++)x.lineTo(a,ph*(.66+k*.1)+Math.sin(a/pw*7+k*1.7)*q*.035);x.lineTo(pw+2,ph+1);x.fill()});
+        x.fillStyle='#fff';txt('Harbour',q*.08,q*.24,q*.2,700);txt('Swim 2027',q*.08,q*.43,q*.17,700);txt('Saturday 12 June',q*.08,ph-q*.08,q*.062,500)}
+      else{x.fillStyle='#fff';const t=copy[n++%4];txt(t[0],q*.09,q*.2,q*.1,700);t.slice(1).forEach((s,k)=>txt(s,q*.09,q*(.33+k*.085),q*.056,500));
+        x.fillStyle='#ffd0bd';x.beginPath();x.moveTo(-1,ph+1);for(let a=-1;a<=pw+2;a++)x.lineTo(a,ph*.84+Math.sin(a/pw*7+n)*q*.03);x.lineTo(pw+2,ph+1);x.fill()}
+      x.restore()}
+  }
+}
+const turnTo=(x,X,Y,w,h,t)=>{x.translate(X+w/2,Y+h/2);x.rotate(t*Math.PI/2);const p=t%2?[h,w]:[w,h];x.translate(-p[0]/2,-p[1]/2);return p};
+let artJob=0;
+const fileList=()=>[...files.values()],allPages=()=>fileList().flatMap(f=>Array.from({length:f.n},(_,i)=>`${f.id}:${i+1}`));
+const isPage=v=>/^f\w+:\d+$/.test(v)&&files.has(v.split(':')[0]);
+/* Where each piece of artwork sits on the opened sheet, in mm: one whole page per side, or one page per panel. */
+const panelMode=()=>S.mode==='panels'&&files.size>0&&!before;
+const slots=()=>{const n=panels.length;return[...panels.map((p,i)=>({key:`out-${p.n}`,side:'out',p,i:p.n-1})),...panels.map(p=>({key:`in-${p.n}`,side:'in',p,i:n+p.n-1}))]};
+const slotPage=(q,all=allPages())=>{const v=S.pm[q.key];return v==='blank'||isPage(v)?v:all[q.i]||'blank'};
+function placements(side){
+  if(panelMode())return slots().filter(q=>q.side===side).map(q=>({val:slotPage(q),x:side==='out'?W-q.p.x-q.p.w:q.p.x,y:q.p.v,w:q.p.w,h:q.p.h,t:side==='out'?cover.turn[`${q.p.a},${q.p.b}`]:0,p:q.p}));
+  const val=$(side==='out'?'pOut':'pIn').value,rot=S[side==='out'?'rOut':'rIn'],auto=isPage(val)&&flipped(side);
+  return[{val,x:0,y:0,w:W,h:H,t:!!rot!==!!auto?2:0}];
+}
+async function paintSide(i){
+  const side=i?'out':'in',s=px(),w=Math.round(W*s),h=Math.round(H*s),j=artJob,list=placements(side),src=[];
+  for(const q of list)src.push(isPage(q.val)?await getPage(q.val,panelMode()?Math.ceil(Math.max(q.w,q.h)*s):TEX):null);
+  if(j!==artJob)return;
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);
+  list.forEach((q,k)=>{const im=src[k];x.save();x.scale(s,s);x.beginPath();x.rect(q.x,q.y,q.w,q.h);x.clip();const[pw,ph]=turnTo(x,q.x,q.y,q.w,q.h,q.t);
+    if(q.val==='template')paintOps(x,template(side));
+    else if(q.val==='sample')sampleArt(x,side,W,H);
+    else if(im){const m=Math[S.fit==='cover'?'max':'min'](pw/im.width,ph/im.height);let a=im.width*m,b=im.height*m;if(Math.abs(a/pw-1)<.012&&Math.abs(b/ph-1)<.012){a=pw;b=ph}x.imageSmoothingQuality='high';x.drawImage(im,(pw-a)/2,(ph-b)/2,a,b)}
+    x.restore()});
+  await paintFinish(i,c,side);if(j!==artJob)return;
+  // creases: cracked ink on the bend, plus optional guides
+  let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  lines.forEach((ls,ax)=>ls.forEach(l=>{const L=ax?w:h,p=ax?l.p*s:(i?W-l.p:l.p)*s,put=(a,b,c2,d)=>ax?x.fillRect(a,b,c2,d):x.fillRect(b,a,d,c2);
+    if(S.wear>0){for(let a=0;a<L;a+=s*.5){const e=rnd(),wd=s*(.16+S.wear*.6*e*e);x.fillStyle=`rgba(255,253,248,${Math.min(1,S.wear*(.35+e*.7))})`;put(a,p-wd/2+(rnd()-.5)*s*.12,s*.5,wd)}}
+    if(S.guides){x.fillStyle='#e6007e';for(let a=0;a<L;a+=s*5)put(a,p-s*.22,s*3,s*.44)}}));
+  if(cut){const p=(cut.ax||!i?cut.at:W-cut.at)*s,f=(i&&cut.ax?W-cut.to:cut.from)*s,l=(cut.to-cut.from)*s;x.fillStyle='#2a2826';cut.ax?x.fillRect(f,p-s*.15,l,s*.3):x.fillRect(p-s*.15,f,s*.3,l)}
+  const o=art[i];o.t.dispose();o.t.image=c;o.t.needsUpdate=true;o.c=c;
+  const t=$(i?'tOut':'tIn'),g=t.getContext('2d');t.height=Math.round(260*H/W);if(t.height>192*1.4){t.height=360;t.width=Math.round(360*W/H)}else t.width=260;g.imageSmoothingQuality='high';g.drawImage(c,0,0,t.width,t.height);
+  dirty=true;
+}
+/* Foil and varnish: a mask made from one colour in the artwork, or from a separate black-on-white page. */
+const FIN={none:0,gold:['#e2b04a',1,.2],silver:['#d4d7dc',1,.17],copper:['#d98a5c',1,.22],rose:['#e6a59a',1,.2],varnish:['#ffffff',0,.1]};
+const fin=[0,1].map(()=>{const c=document.createElement('canvas');c.width=c.height=2;return new THREE.CanvasTexture(c)});
+async function paintFinish(i,c,side){
+  const u=(i?mB:mF).userData.u,on=S.fin!=='none'&&(S.finSide==='both'||S.finSide===side);u.uFOn.value=on?1:0;if(!on)return;
+  const k=Math.min(1,2048/Math.max(c.width,c.height)),m=document.createElement('canvas');m.width=Math.round(c.width*k);m.height=Math.round(c.height*k);const x=m.getContext('2d',{willReadFrequently:true});
+  const pg=S.finBy==='page'&&isPage($('finPage').value)?await getPage($('finPage').value,2048):null;
+  if(S.finBy==='page'){x.fillStyle='#fff';x.fillRect(0,0,m.width,m.height);if(pg){if(i&&flipped('out')){x.translate(m.width,m.height);x.rotate(Math.PI)}x.drawImage(pg,0,0,m.width,m.height);x.setTransform(1,0,0,1,0,0)}}else x.drawImage(c,0,0,m.width,m.height);
+  const d=x.getImageData(0,0,m.width,m.height),a=d.data,q=[1,3,5].map(n=>parseInt(S.finCol.slice(n,n+2),16)),lo=S.finTol*220;
+  for(let n=0;n<a.length;n+=4){let v;if(S.finBy==='page')v=255-(a[n]*.3+a[n+1]*.59+a[n+2]*.11);else{const e=Math.hypot(a[n]-q[0],a[n+1]-q[1],a[n+2]-q[2]);v=clamp((lo+14-e)/28)*255}a[n]=a[n+1]=a[n+2]=v;a[n+3]=255}
+  x.putImageData(d,0,0);const t=fin[i];t.dispose();t.image=m;t.anisotropy=ANISO;t.needsUpdate=true;
+}
+let artT=0;const paint=()=>{clearTimeout(artT);artT=setTimeout(async()=>{artJob++;try{if(isBook())await paintBook();else{await paintSide(0);await paintSide(1)}extrasDirty=true;dirty=true}catch(e){console.error(e);$('fname').textContent='That page could not be drawn. Try another page or re-export the PDF.'}},30)};
+
+let before=null,pdfjs=null;
+async function getPage(val,size=TEX){
+  const[id,n]=val.split(':'),f=files.get(id);if(f.kind==='img')return f.canvas;
+  const key=n+'@'+size;if(f.cache.has(key))return f.cache.get(key);
+  const p=await f.doc.getPage(+n),v0=p.getViewport({scale:1}),v=p.getViewport({scale:size/Math.max(v0.width,v0.height)}),crop=f.crop;
+  let c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);
+  await p.render({canvasContext:c.getContext('2d'),viewport:v,intent:'print',background:'#fff'}).promise;
+  if(crop&&Math.abs(v0.width-crop.pw)<2&&Math.abs(v0.height-crop.ph)<2){const k=v.scale,t=document.createElement('canvas');t.width=Math.round(crop.w*k);t.height=Math.round(crop.h*k);t.getContext('2d').drawImage(c,-crop.l*k,-crop.t*k);c=t}
+  if(size>1500){for(const g of files.values())if(g.cache&&g.cache.size>3)g.cache.delete(g.cache.keys().next().value)}
+  if(size>1500||f.cache.size<60)f.cache.set(key,c);return c;
+}
+const SAMPLES=[['sample','Harbour sample']];
+/* Rebuild the page menus after files come or go. */
+function menus(o,i){
+  const many=files.size>1,real=allPages().map(v=>{const[id,n]=v.split(':'),f=files.get(id);return[v,`${f.n>1||!many?(f.kind==='img'?'Image':'Page '+n):''}${many?(f.n>1?', ':'')+f.name.replace(/\.\w+$/,'').slice(0,22):''}`]});
+  options([...real,['blank','Blank'],...SAMPLES],o,i);const fp=$('finPage'),was=fp.value;fp.replaceChildren(new Option('Choose a page',''),...real.map(([v,t])=>new Option(t,v)));if([...fp.options].some(z=>z.value===was))fp.value=was;
+}
+function options(list,o,i){list=[...list,['template','Template']];before=null;$('tshow').setAttribute('aria-pressed','false');$('tshow').textContent='Show template on the paper';for(const[id,v]of[['pOut',o],['pIn',i]]){const s=$(id);s.replaceChildren(...list.map(([val,t])=>new Option(t,val)));s.value=v}}
+function useSize(w,h){ // millimetres
+  pdfSize=[w,h];const a=Math.max(w,h),b=Math.min(w,h),hit=Object.entries(SIZES).find(([,s])=>Math.abs(s[0]-a)<3&&Math.abs(s[1]-b)<3);
+  S.size=hit?hit[0]:'PDF';S.orient=w>=h?'l':'p';$('size').querySelector('[data-v=PDF]').disabled=false;
+  return hit?hit[0]:`${Math.round(w)} × ${Math.round(h)} mm`;
+}
+/* Print PDFs carry bleed, sometimes marks. Use the trim box if the file states one; otherwise, if the page
+   is the same amount larger than an A size on both sides, take that as an even border. Points throughout. */
+function findTrim(bytes,pw,ph,rot){
+  const K=72/25.4;if(!rot&&bytes.length<8e7){let t='';const td=new TextDecoder('latin1');for(let i=0;i<bytes.length&&!t;i+=4e6){const m=/\/TrimBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(td.decode(bytes.subarray(i,i+4e6+200)));if(m)t=m.slice(1).map(Number)}
+    if(t){const[x0,y0,x1,y1]=t,w=x1-x0,h=y1-y0;if(x0>=0&&y0>=0&&x1<=pw+1&&y1<=ph+1&&w>pw*.5&&h>ph*.5&&(pw-w>2||ph-h>2))return{l:x0,t:ph-y1,w,h,pw,ph}}}
+  const a=Math.max(pw,ph)/K,b=Math.min(pw,ph)/K;
+  for(const z of Object.values(SIZES)){const d=a-z[0],e=b-z[1];if(d>3&&d<60&&Math.abs(d-e)<1.2){const w=pw-d*K,h=ph-e*K;return{l:d*K/2,t:e*K/2,w,h,pw,ph}}}
+  return null}
+async function readFile(f,id){
+  id=id||'f'+Math.random().toString(36).slice(2,9);const o={id,name:f.name||'File',blob:f,n:1,cache:new Map(),crop:null};
+  if((f.type||'').startsWith('image/')||/\.(png|jpe?g|webp)$/i.test(o.name)){
+    const b=await createImageBitmap(f);o.kind='img';o.w0=b.width;o.h0=b.height;const c=document.createElement('canvas'),k=Math.min(1,TEX/Math.max(b.width,b.height));c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);o.canvas=c;o.w=b.width;o.h=b.height;return o}
+  if(!pdfjs){pdfjs=await import('./vendor/pdf.min.js');pdfjs.GlobalWorkerOptions.workerSrc=new URL('vendor/pdf.worker.min.js',document.baseURI).href}
+  const buf=new Uint8Array(await f.arrayBuffer()),d=await pdfjs.getDocument({data:buf.slice(),isEvalSupported:false,useSystemFonts:true}).promise;
+  const p1=await d.getPage(1),v=p1.getViewport({scale:1}),mm=25.4/72;o.kind='pdf';o.doc=d;o.n=Math.min(d.numPages,200);o.crop=(p1.view[0]||p1.view[1])?null:findTrim(buf,v.width,v.height,p1.rotate);o.w=(o.crop?o.crop.w:v.width)*mm;o.h=(o.crop?o.crop.h:v.height)*mm;return o;
+}
+const sayFile=t=>$('fname').textContent=t;
+const fileLine=()=>fileList().map(f=>`${f.name}: ${f.kind==='img'?'image':`${f.n} ${f.n>1?'pages':'page'}, ${sizeName(f.w,f.h)}${f.crop?', bleed trimmed off':''}`}`).join('. ');
+const sizeName=(w,h)=>{const a=Math.max(w,h),b=Math.min(w,h),hit=Object.entries(SIZES).find(([,z])=>Math.abs(z[0]-a)<3&&Math.abs(z[1]-b)<3);return hit?hit[0]:`${Math.round(w)} × ${Math.round(h)} mm`};
+/* list: File objects. side: 'out' or 'in' to fill that side only; otherwise the files replace everything.
+   One PDF gives page 1 outside and page 2 inside; two files give front and back. */
+async function load(list,side){
+  list=[...(list instanceof Blob?[list]:list||[])].filter(Boolean);if(!list.length||busy)return;sayFile(`Opening ${list.map(f=>f.name).join(', ')}`);
+  try{
+    const got=[];for(const f of list)got.push(await readFile(f));
+    const keep=side&&files.size,o0=$('pOut').value,i0=$('pIn').value;if(!keep){for(const f of files.values())f.doc?.destroy();files.clear()}
+    for(const f of got)files.set(f.id,f);
+    const a=got[0],one=`${a.id}:1`;let o,i;
+    if(side){o=side==='out'?one:keep||!SAMPLES.some(z=>z[0]===o0)?o0:'blank';i=side==='in'?one:keep||!SAMPLES.some(z=>z[0]===i0)?i0:'blank'}
+    else if(got.length>1){o=one;i=`${got[1].id}:1`}else if(a.n>1){o=one;i=`${a.id}:2`}else{o='blank';i=one}
+    if(!keep){S.pm={};S.rOut=S.rIn=0}else S[side==='out'?'rOut':'rIn']=0;
+    S.orient=a.w>=a.h?'l':'p';
+    if(FOLDS[S.fold].dims);else if(a.kind==='pdf'&&!keep){if(S.mode==='panels'&&!isBook())fitPanels(a);else useSize(a.w,a.h)}
+    else if(a.kind==='pdf'&&keep&&S.mode!=='panels')useSize(a.w,a.h);
+    menus(o,i);prune();sayFile(fileLine());filesChanged();refresh(true);
+  }catch(e){console.error(e);sayFile(e.name==='PasswordException'?'This PDF is locked with a password. Save an unlocked copy and open that.':'This file could not be opened. Use a PDF, PNG or JPG.')}
+}
+function prune(){const used=new Set([$('pOut').value,$('pIn').value,...Object.values(S.pm),$('finPage').value].filter(isPage).map(v=>v.split(':')[0]));if(S.mode==='panels'||isBook())return;for(const[id,f]of files)if(!used.has(id)){f.doc?.destroy();files.delete(id)}}
+/* One page per panel: find the sheet whose front cover matches the page. */
+function fitPanels(a){const was=[S.size,S.orient];for(const z of['A2','A3','A4','A5'])for(const q of['l','p']){S.size=z;S.orient=q;setupFold();findCover();const c=panels[0],t=cover.turn[`${c.a},${c.b}`]%2,w=t?c.h:c.w,h=t?c.w:c.h;if(Math.abs(w-a.w)<4&&Math.abs(h-a.h)<4)return true}[S.size,S.orient]=was;return false}
+
+/* ---------- Stapled booklet ---------- */
+const isBook=()=>!!FOLDS[S.fold].book&&!before;
+const BN=26,bookG=new THREE.Group();scene.add(bookG);let leaves=[],bookPages=0,extrasDirty=true;
+const bookList=()=>{const a=allPages();return a.length?a:Array.from({length:16},(_,i)=>'s'+(i+1))};
+function buildBook(){
+  const list=bookList().slice(0,mobile?32:64),n=Math.max(4,Math.ceil(list.length/4)*4),L=n/2;bookPages=n;maxT=L;
+  if(leaves.length!==L){for(const l of leaves){for(const m of l.m){m.geometry.dispose();m.material!==mE&&(m.material.map.dispose(),m.material.dispose());bookG.remove(m)}}leaves=[];
+    for(let i=0;i<L;i++){const mk=(iF,uv,n)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3));if(uv)g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(iF);return g};
+      const uF=new Float32Array(BN*4),uB=new Float32Array(BN*4),iF=[],iB=[],iE=[];for(let j=0;j<2;j++)for(let k=0;k<BN;k++){const q=(j*BN+k)*2,u=bookS(k);uF[q]=u;uB[q]=1-u;uF[q+1]=uB[q+1]=1-j;if(!j&&k<BN-1){const a=k,b=k+1,c=k+BN,d=c+1;iF.push(a,c,b,b,c,d);iB.push(a,b,c,b,d,c)}}
+      for(let k=0;k<BN-1;k++){const a=k*2;iE.push(a,a+2,a+1,a+2,a+3,a+1);const o=BN*2+a;iE.push(o,o+1,o+2,o+2,o+1,o+3)}const o=BN*4;iE.push(o,o+2,o+1,o+2,o+3,o+1);
+      const tx=()=>{const c=document.createElement('canvas');c.width=c.height=2;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;return t},a=tx(),b=tx();
+      const m=[new THREE.Mesh(mk(iF,uF,BN*2),paper(0,a,b)),new THREE.Mesh(mk(iB,uB,BN*2),paper(1,b,a)),new THREE.Mesh(mk(iE,null,BN*4+4),mE)];for(const q of m){q.castShadow=q.receiveShadow=true;q.frustumCulled=false;bookG.add(q)}leaves.push({m,a,b})}
+    look()}
+}
+const bookS=k=>{const t=k/(BN-1);return t*t*(1.6-.6*t)};
+const staple=[0,1,2,3].map(()=>{const m=new THREE.Mesh(new THREE.BoxGeometry(.006,.006,.12),new THREE.MeshStandardMaterial({color:0xc9ccd1,metalness:1,roughness:.25}));m.castShadow=true;m.receiveShadow=true;bookG.add(m);return m});
+function solveBook(T){
+  const L=leaves.length,g=TH*1.25+.02,lam=17,open=sm(0,.6,T)*sm(0,.6,L-T),puff=Math.min(2.2,.35+L*.12)*open,X=new Float64Array(BN),Y=new Float64Array(BN),F=new Float64Array(BN);
+  let lo=1e9,hi=-1e9,top=0,low=1e9;const all=[];
+  leaves.forEach((l,i)=>{const p=clamp(T-i),hR=(L-1-i)*g,hL=i*g,curl=Math.sin(Math.PI*p)*.25*S.bend;let x=0,y=mix(hR,hL,p)*.55+.05,s0=0,f0=0;
+    for(let k=0;k<BN;k++){const s=bookS(k)*W,q=clamp(p*1.32-.32*s/W),e=q*q*(3-2*q),lift=puff*(Math.exp(-s/9)/9-Math.exp(-s/50)/50),r=hR*.45/lam*Math.exp(-s/lam)+lift,m=Math.PI-(hL*.45/lam*Math.exp(-s/lam)+lift),f=mix(r,m,e)-curl*(s/W-.5)*(1-Math.abs(2*e-1));
+      if(k){const a=(f+f0)/2;x+=Math.cos(a)*(s-s0);y+=Math.sin(a)*(s-s0)}X[k]=x;Y[k]=y;F[k]=f;s0=s;f0=f;lo=Math.min(lo,x);hi=Math.max(hi,x);top=Math.max(top,y);low=Math.min(low,y)}
+    all.push([X.slice(),Y.slice(),F.slice()])});
+  const cx=(lo+hi)/2;spine=-cx;const hv=H/2,t=TH/2;low-=t;
+  leaves.forEach((l,i)=>{const[X,Y,F]=all[i],[a,b,e]=l.m.map(m=>m.geometry.attributes),set=(A,o,x,y,z,nx,ny,nz)=>{A.position.array.set([(x-cx)*.01,(y-low)*.01,z*.01],o*3);A.normal.array.set([nx,ny,nz],o*3)};
+    for(let k=0;k<BN;k++){const n=-Math.sin(F[k]),c=Math.cos(F[k]);for(let j=0;j<2;j++){const z=j?hv:-hv,o=j*BN+k;set(a,o,X[k]+n*t,Y[k]+c*t,z,n,c,0);set(b,o,X[k]-n*t,Y[k]-c*t,z,-n,-c,0);set(e,j*BN*2+k*2,X[k]+n*t,Y[k]+c*t,z,0,0,j?1:-1);set(e,j*BN*2+k*2+1,X[k]-n*t,Y[k]-c*t,z,0,0,j?1:-1)}
+      if(k===BN-1)for(let j=0;j<2;j++){const z=j?hv:-hv;set(e,BN*4+j*2,X[k]+n*t,Y[k]+c*t,z,c,-n,0);set(e,BN*4+j*2+1,X[k]-n*t,Y[k]-c*t,z,c,-n,0)}}
+    for(const A of[a,b,e]){A.position.needsUpdate=true;A.normal.needsUpdate=true}});
+  const mid=Math.abs(T-L/2)<.5,shut=T<.4||T>L-.4;staple.forEach((m,i)=>{const z=(i%2?.25:-.25)*H*.01;m.visible=i<2?mid:shut;m.position.set((-cx+(i<2?0:T<1?-.25:.25))*.01,i<2?((L/2)*g*.55+.35-low)*.01:(L*g*.27-low)*.01,z)});
+  box=[hi-lo,top-low+t,H];const cf=Math.cos(flipA),sf=Math.sin(flipA);bookG.rotation.z=flipA;bookG.position.y=(Math.abs(sf)*box[0]/2+(cf<0?-cf*box[1]:0))*.01+.0003;
+}
+function bookSample(x,n,N,w,h){ // made-up inside pages for the sample booklet
+  const F='"Instrument Sans",system-ui,sans-serif',col=[['#ffd0bd','#10247f','#ff5a36'],['#1d3fd8','#ffffff','#8fb4ff'],['#ffffff','#10247f','#4f7bf5'],['#ff5a36','#ffffff','#ffd0bd']],[bg,ink,ac]=n===1||n===N?col[1]:col[(n>>1)%4],q=Math.min(w,h*.72);
+  x.fillStyle=bg;x.fillRect(0,0,w,h);const txt=(t,X,Y,z,b)=>{x.font=`${b?700:400} ${z}px ${F}`;x.textAlign='left';x.fillText(t,X,Y)};
+  x.fillStyle=n===1?'#ff5a36':ac;x.beginPath();x.arc(n%2?w*.72:w*.28,h*(n===1?.6:.36),q*(n===1?.34:.24),0,7);x.fill();
+  for(let k=0;k<3;k++){x.fillStyle=['#8fb4ff','#4f7bf5','#10247f'][k];if(n!==1&&n%4>1&&k<2)continue;x.beginPath();x.moveTo(-1,h+1);for(let a=-1;a<=w+2;a+=2)x.lineTo(a,h*(.72+k*.08)+Math.sin(a/w*6+k*1.6+n)*q*.03);x.lineTo(w+2,h+1);x.fill()}
+  x.fillStyle=ink;if(n===1){txt('Harbour',q*.08,q*.24,q*.2,1);txt('Swim 2027',q*.08,q*.43,q*.17,1)}
+  else if(n<N){const T=['The course','Tides and times','Your safety','Meet the crew','After the swim','Getting there','Kit list'][(n>>1)%7];if(n%2===0){txt(T,q*.08,q*.18,q*.11,1);['Read this before you travel and','keep it with you on the day.','The crew will check your number','at the pier.'].forEach((t,k)=>txt(t,q*.08,h*.54+k*q*.066,q*.047))}else ['Start on the north side and keep','the buoys on your left. Kayaks','follow every group.'].forEach((t,k)=>txt(t,q*.08,q*.18+k*q*.066,q*.047));
+    x.fillStyle='#fff';txt(String(n),n%2?w-q*.13:q*.08,h-q*.07,q*.05,1)}
+}
+async function paintBook(){
+  const j=artJob;buildBook();sharp.clear();const sz=mobile?900:1400;
+  for(let n=1;n<=bookPages;n++){const c=await bookCanvas(n,sz);if(j!==artJob)return;setLeaf(n,c)}
+  sharpen();
+}
+async function bookCanvas(n,sz){
+  const s=sz/Math.max(W,H),v=bookList()[n-1],im=v&&isPage(v)?await getPage(v,sz):null,c=document.createElement('canvas');c.width=Math.round(W*s);c.height=Math.round(H*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  if(im){const m=Math[S.fit==='cover'?'max':'min'](c.width/im.width,c.height/im.height);x.imageSmoothingQuality='high';x.drawImage(im,(c.width-im.width*m)/2,(c.height-im.height*m)/2,im.width*m,im.height*m)}else if(v&&v[0]==='s'){x.scale(s,s);bookSample(x,n,bookPages,W,H)}
+  return c;
+}
+function setLeaf(n,c){const l=leaves[(n-1)>>1];if(!l)return;const t=n%2?l.a:l.b;t.dispose();t.image=c;t.needsUpdate=true;dirty=true}
+/* The pages you are looking at get a finer copy once they lie still; the oldest fine copies go back to normal. */
+const sharp=new Set();let sharpT=0;
+function sharpen(){clearTimeout(sharpT);if(!isBook())return;sharpT=setTimeout(async()=>{const k=Math.round(T),j=artJob;if(anim||drag||Math.abs(T-k)>.01||busy)return;
+  for(const n of[2*k,2*k+1])if(n>=1&&n<=bookPages&&!sharp.has(n)){const c=await bookCanvas(n,mobile?1500:2800);if(j!==artJob||busy)return;sharp.add(n);setLeaf(n,c)}
+  while(sharp.size>6){const n=sharp.values().next().value;sharp.delete(n);const c=await bookCanvas(n,mobile?900:1400);if(j!==artJob)return;setLeaf(n,c)}},350)}
+/* Browsing: grab a page and its edge follows the hand; a click turns one page; let go and it falls to the nearer side. */
+let drag=null,spine=0,bookTo=0;const ray=new THREE.Raycaster(),deck=new THREE.Plane(new THREE.Vector3(0,1,0),0),hit=new THREE.Vector3();
+function onPage(e){ // where on the open book, in mm from the spine; null beside it
+  const r=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);deck.constant=-box[1]*.005;if(!ray.ray.intersectPlane(deck,hit))return null;
+  const x=hit.x*100-spine,z=hit.z*100;return{x,z,on:Math.abs(z)<H/2+4&&(x>0?x<W+6&&T<maxT-.02:x>-W-6&&T>.02)}}
+const leafTo=n=>{resetT();bookTo=clamp(n,0,maxT);if(Math.abs(bookTo-T)<1e-4){pageNote();return}lastTo=bookTo;go(bookTo);label()};
+const step=d=>leafTo((anim?bookTo:Math.round(T))+d);
+$('stage').addEventListener('pointerdown',e=>{if(e.target!==canvas||!isBook()||busy||show||Math.cos(flipA)<.9||e.button||!e.isPrimary)return;const q=onPage(e);if(!q||!q.on)return;e.stopPropagation();canvas.focus({preventScroll:true});resetT();label();camAnim=null;
+  const f=q.x>0,b=Math.abs(T-Math.round(T))<.01?Math.round(T):T;drag={f,b:f?Math.floor(b+1e-6):Math.ceil(b-1e-6)-1,r:Math.max(W*.35,Math.abs(q.x)),x:e.clientX,y:e.clientY,s0:spine,moved:false,t:e.timeStamp,v:0,id:e.pointerId};try{canvas.setPointerCapture(e.pointerId)}catch{}},true);
+$('stage').addEventListener('pointermove',e=>{
+  if(!drag){if(isBook()&&e.target===canvas&&!e.buttons){const q=onPage(e);canvas.style.cursor=q&&q.on?'pointer':''}return}
+  if(e.pointerId!==drag.id)return;e.stopPropagation();if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.moved=true;const q=onPage(e);if(!q)return;
+  const a=Math.acos(clamp((q.x+spine-(drag.s0+spine)/2)/drag.r,-1,1))/Math.PI,p=drag.f?a:a,n=clamp(drag.b+p,0,maxT),dt=Math.max(1,e.timeStamp-drag.t);drag.v=drag.v*.6+(n-T)/dt*400;drag.t=e.timeStamp;T=n;$('prog').value=T;geom=true;pageNote()},true);
+const letGo=e=>{if(!drag||e.pointerId!==drag.id)return;e.stopPropagation();const d=drag;drag=null;if(e.type==='pointercancel')return leafTo(Math.round(T));if(!d.moved)return leafTo(d.f?d.b+1:d.b);const p=T-d.b;leafTo(d.b+(d.v>.35?1:d.v<-.35?0:p>.5?1:0))};
+for(const v of['pointerup','pointercancel'])$('stage').addEventListener(v,letGo,true);
+$('bprev').onclick=()=>step(-1);$('bnext').onclick=()=>step(1);
+addEventListener('keydown',e=>{if(!isBook()||busy||e.target!==canvas&&/INPUT|SELECT|TEXTAREA|VIDEO/.test(e.target.tagName)||e.target.getAttribute?.('role')==='tab')return;const k={ArrowRight:1,PageDown:1,ArrowLeft:-1,PageUp:-1}[e.key];if(k){e.preventDefault();e.stopPropagation();step(k)}else if(e.key==='Home'||e.key==='End'){e.preventDefault();leafTo(e.key==='Home'?0:maxT)}},true);
+function pageNote(){if(!isBook())return;const k=Math.round(anim?bookTo:T);$('bpage').textContent=k<=0?'Cover':k>=maxT?'Back cover':`${2*k}\u2013${2*k+1} of ${bookPages}`;$('bprev').disabled=k<=0;$('bnext').disabled=k>=maxT}
+function bookBar(){const b=isBook();for(const id of['bprev','bnext','bpage','vread'])$(id).hidden=!b;$('loop').hidden=b;$('bar').classList.toggle('book',b);$('views').querySelector('[data-view=persp]').hidden=false;if(b)pageNote();else canvas.style.cursor=''}
+
+/* ---------- More pieces in the scene: still copies of the same job in other poses ---------- */
+const extraG=new THREE.Group();scene.add(extraG);let sceneR=0,sceneX=0,sceneFar=0;
+function buildExtras(){
+  extrasDirty=false;for(const g of[...extraG.children]){g.children.forEach(m=>m.geometry.dispose());extraG.remove(g)}sceneR=sceneX=sceneFar=0;let x0=-W/200,x1=W/200;if(S.scene==='one'||isBook())return;
+  const keep=[poseA,flipA],put=(T,stand,at,rot,lift=0)=>{poseA=stand;flipA=0;solve(T);place();const g=new THREE.Group();
+    [[geoF,mF],[geoB,mB],[geoE,mE]].forEach(([o,m])=>{const c=new THREE.BufferGeometry();for(const k of['position','normal'])c.setAttribute(k,new THREE.BufferAttribute(o.attributes[k].array.slice(),3));if(o.attributes.uv)c.setAttribute('uv',o.attributes.uv);c.setIndex(o.index);const q=new THREE.Mesh(c,m);q.castShadow=q.receiveShadow=true;q.frustumCulled=false;g.add(q)});
+    const p=at(box);g.position.set(p[0]*.01,lift*.01,p[1]*.01);g.rotation.y=rot;extraG.add(g);x0=Math.min(x0,(p[0]-box[0]/2)*.01);x1=Math.max(x1,(p[0]+box[0]/2)*.01);sceneFar=Math.max(sceneFar,Math.hypot(Math.abs(p[0])+box[0]/2,Math.abs(p[1])+box[2]/2)*.01);return box.slice()};
+  const def=FOLDS[S.fold],side=Math.max(W/2,folded[0]/2)+22,can=xOnly()&&def.stand;
+  if(S.scene==='pile'){let y=0;for(let i=0;i<7;i++){const h=put(maxT,0,b=>[-side-b[0]/2+Math.sin(i*2.1)*2.5,Math.cos(i*1.7)*2.5+H*.06],Math.sin(i*3.3)*.05-.12,y);y+=h[1]+.25}}
+  else{put(maxT,0,b=>[-side-b[0]/2,H*.1],.16);if(S.scene==='three')put(can?def.stand:def.show&&def.show<maxT?def.show:maxT>1?maxT-.55:.5,can?1:0,b=>[side+b[0]/2,-H*.04],-.22)}
+  sceneX=(x0+x1)/2;sceneR=(x1-x0)/2;[poseA,flipA]=keep;geom=true;
+}
+
+/* ---------- Interface ---------- */
+let T=0,anim=null,dirty=true,looping=false,poseTo=0,flipTo=0,geom=true,lastR=0,wait=0;
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const xOnly=()=>bends.length>0&&bends.every(b=>b.ax===0);
+const foldBtns=()=>['basic','planes','more','made'].flatMap(i=>[...$(i).children]);
+const ICON={iron:'M12 2H26V10H36V22H26V30H12V22H2V10H12ZM12 10H26V22H12Z',tent:'M5 27L19 4L33 27ZM5 27L10 30L33 27',folder:'M3 3H18V29H3ZM20 3H35V29H20ZM3 21H18M20 21H35',booklet:'M19 7C14 3 8 3 3 5V27C8 25 14 25 19 29C24 25 30 25 35 27V5C30 3 24 3 19 7ZM19 7V29',custom:'M4 28L8 18L26 3L34 10L15 26ZM8 18L15 26'};
+function icons(){ // each icon is the fold's own profile, computed by the same maths
+  const keep=[W,H,bends,lines,G,TH,S.gsm];
+  const draw=([id,f])=>{
+    W=100;H=70;G=1;TH=.5;const bs=f.make(100,70,(f.adj||[]).map(a=>a[1]));let d='';
+    if(id==='slit')d='M4 19L17 17L13 5L20 5L21 16L34 13V18L23 20L27 28L19 29L18 21L4 24Z';
+    else if(id==='corner')d='M15 3H36V29H2V12H15ZM15 12H36M15 12V29';
+    else if(id==='stepped')d='M2 3H36V29H2ZM16 3V29M2 18H36';
+    else if(ICON[id])d=ICON[id];
+    else if(bs.some(b=>b.ax)||bs.length>1){const xs=[...new Set(bs.filter(b=>!b.ax).flatMap(b=>b.h.map(h=>h[0]>60&&(id==='eighth'||id==='parallel')?[25,75]:h[0])).flat())];
+      d=`M2 3H36V29H2Z`;xs.forEach(x=>d+=`M${2+x*.34} 3V29`);const vs2=[...new Set(bs.filter(b=>b.ax).flatMap(b=>b.h.map(h=>h[0]/70)))];vs2.forEach(v=>d+=`M2 ${(3+v*26).toFixed(1)}H36`)}
+    else{const b=bs[0];b.h.forEach(h=>h.r=1.6+h[2]*3);const o=buildBend(b,b.tilt?.55:id==='letter'?.62:id==='roll'?.6:.62,0,0),pt=[];for(let u=0;u<=100;u+=1){bendPoint(o,u,0);pt.push([R[0],-R[1]])}
+      const X=pt.map(p=>p[0]),Y=pt.map(p=>p[1]),x0=Math.min(...X),x1=Math.max(...X),y0=Math.min(...Y),y1=Math.max(...Y),k=Math.min(34/(x1-x0),26/(y1-y0),.42);
+      d='M'+pt.map(p=>`${(19+(p[0]-(x0+x1)/2)*k).toFixed(1)} ${(16+(p[1]-(y0+y1)/2)*k).toFixed(1)}`).join('L')}
+    return `<button data-v="${id}"><svg viewBox="0 0 38 32" aria-hidden="true"><path d="${d}"/></svg>${f.name}</button>`};
+  const all=Object.entries(FOLDS);$('basic').innerHTML=all.filter(f=>!f[1].set).map(draw).join('');$('planes').innerHTML=all.filter(f=>f[1].set===2).map(draw).join('');$('more').innerHTML=all.filter(f=>f[1].set===3).map(draw).join('');$('made').innerHTML=all.filter(f=>f[1].set>3).map(draw).join('');
+  [W,H,bends,lines,G,TH]=keep;
+}
+function marks(){
+  for(const id of['size','orient','fit','dir','pose','stock','light'])for(const b of $(id).children)b.setAttribute('aria-pressed',String(S[id])===b.dataset.v);
+  for(const b of foldBtns())b.setAttribute('aria-pressed',S.fold===b.dataset.v);
+  for(const b of $('swatches').children)b.setAttribute('aria-pressed',bgHex()===b.dataset.v);
+  for(const id of['gsm','wear','ang','dof'])$(id).value=S[id];$('guides').checked=S.guides;for(const id of['vmove','vcam','vshape','vfine']){$(id).value=S[id];if($(id).selectedIndex<0){$(id).selectedIndex=0;S[id]=$(id).value}}filmText();$('gsmv').textContent=S.gsm+' g';
+  const can=xOnly()&&!!FOLDS[S.fold].stand;$('pose').children[1].disabled=!can;$('pose').children[1].title=can?'':S.fold==='slit'?'This fold stands up by itself':'This fold only lies flat';
+  for(const b of $('dir').children)b.disabled=noDir();$('dir').hidden=noDir();$('pose').hidden=!can;creaseRows();ownRows();$('how').replaceChildren(...steps().map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
+  $('dim').textContent=`Folded ${Math.round(folded[0])} × ${Math.round(folded[1])} mm`;$('dim2').textContent=`Open ${Math.round(W)} × ${Math.round(H)} mm, ${lines[0].length+lines[1].length} ${lines[0].length+lines[1].length>1?'creases':'crease'}${cut?', 1 slit':voids.length?', cut to shape':''}`;
+  $('prog').max=maxT;$('views').querySelector('#turn').hidden=false;more();
+  bookBar();if(isBook()){$('dim').textContent=`${bookPages} pages, ${Math.round(W)} × ${Math.round(H)} mm`;$('dim2').textContent=innerWidth<761?'Swipe or tap a page to turn it.':'Drag or click a page to turn it. Drag beside the booklet to look around.'}
+}
+let ownN=-1;
+function ownRows(){
+  $('own').hidden=S.fold!=='custom';if(S.fold!=='custom')return;
+  if(ownN!==S.steps.length){ownN=S.steps.length;$('osteps').innerHTML=S.steps.map((t,i)=>`<div class="step" data-i="${i}"><b>${i+1}</b><select aria-label="Step ${i+1}, side that moves" data-k="m">${['left','right','top','bottom'].map(v=>`<option value="${v}">${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select><select aria-label="Step ${i+1}, direction" data-k="o"><option value="over">over</option><option value="behind">behind</option></select><button class="link" data-del="${i}" aria-label="Remove step ${i+1}">Remove</button><input type="range" min="0.05" max="0.95" step="0.005" data-k="p" aria-label="Step ${i+1}, crease position"><output></output></div>`).join('')}
+  [...$('osteps').children].forEach((d,i)=>{const t=S.steps[i];for(const e of d.querySelectorAll('[data-k]'))e.value=t[e.dataset.k];const x=t.m==='left'||t.m==='right';d.querySelector('output').textContent=`${Math.round(t.p*(x?W:H))} mm from the ${x?'left':'top'}`});
+  $('oadd').hidden=S.steps.length>=6;
+}
+$('osteps').oninput=e=>{const k=e.target.dataset.k,i=+e.target.closest('.step').dataset.i;S.steps=S.steps.map((t,j)=>j===i?{...t,[k]:k==='p'?+e.target.value:e.target.value}:t);refresh()};
+$('osteps').onclick=e=>{const d=e.target.dataset.del;if(d===undefined||S.steps.length<2)return;S.steps=S.steps.filter((_,i)=>i!==+d);ownN=-1;refresh()};
+$('oadd').onclick=()=>{S.steps=[...S.steps,{m:'left',o:'over',p:.75}];refresh()};
+let rowsFor='';
+function creaseRows(){
+  const adj=FOLDS[S.fold].adj,box=$('crease');box.hidden=!adj;if(!adj)return;const c=creases(S.fold),sw=+S.dir&&!noDir();
+  if(rowsFor!==S.fold){rowsFor=S.fold;$('crows').innerHTML=adj.map((a,i)=>`<div class="row"><label for="cr${i}">${adj.length>1?'Crease '+(i+1):'Crease'} <output id="cv${i}"></output></label><input type="range" id="cr${i}" data-i="${i}" min="${a[2]}" max="${a[3]}" step="0.001"></div>`).join('')}
+  adj.forEach((a,i)=>{const L=lim()[sw?1-a[0]:a[0]];$('cr'+i).value=c[i];$('cv'+i).textContent=Math.round(c[i]*L)+' mm'});
+}
+$('crows').oninput=e=>{const i=+e.target.dataset.i,adj=FOLDS[S.fold].adj,c=creases(S.fold);let v=+e.target.value;
+  const sw=+S.dir&&!noDir(),L=lim()[sw?1-adj[i][0]:adj[i][0]],gap=15/L; // panels stay at least 15 mm wide
+  adj.forEach((a,k)=>{if(a[0]!==adj[i][0]||k===i)return;v=k<i?Math.max(v,c[k]+gap*(i-k)):Math.min(v,c[k]-gap*(k-i))});
+  if(S.fold==='ogate'){if(i)v=Math.max(v,(1+c[0])/2+.01);else v=Math.min(v,2*c[1]-1.02)} // the inner flap has to fit the middle panel
+  c[i]=v;S.cr={...S.cr,[S.fold]:c};refresh()};
+$('creset').onclick=()=>{const c={...S.cr};delete c[S.fold];S.cr=c;refresh()};
+const bgHex=()=>S.bg||(getComputedStyle(document.documentElement).colorScheme==='dark'||(getComputedStyle(document.documentElement).colorScheme!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)?'#3a3a3f':'#d5d1ca');
+const SURF=[['plain','Plain colour'],['photo','Your own photo']];
+let photoOk=false,photoAvg=[.5,.5,.5],photoBlob=null;
+async function usePhoto(f){const b=await createImageBitmap(f),k=Math.min(1,2048/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(b,0,0,c.width,c.height);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=ANISO;fu.uPic.value?.dispose?.();fu.uPic.value=t;fu.uPicA.value=c.width/c.height;const q=document.createElement('canvas');q.width=q.height=1;const y=q.getContext('2d');y.drawImage(c,0,0,1,1);photoAvg=[...y.getImageData(0,0,1,1).data].slice(0,3).map(v=>Math.pow(v/255,2.2));photoOk=true;photoBlob=f}
+const TINTS=[['White','#ffffff'],['Ivory','#f6ecd3'],['Grey','#cfcfcb'],['Kraft','#c49a68'],['Pink','#f3b7c4'],['Yellow','#f7dc6a'],['Mint','#b9dfc4'],['Sky','#aecbe8'],['Black','#2a2a2c']];
+function look(){
+  const h=bgHex();bgCol.set(h);const kind=S.surf==='photo'&&!photoOk?0:Math.max(0,SURF.findIndex(z=>z[0]===S.surf));fu.uKind.value=kind;if(kind)bgCol.setRGB(...photoAvg);floorM.color.copy(bgCol);bounce.groundColor.copy(bgCol).multiplyScalar(.75).addScalar(.1);renderer.setClearColor(bgCol,1);scene.background=bgCol;
+  $('stage').style.setProperty('--stageink',bgCol.r*.3+bgCol.g*.6+bgCol.b*.1>.22?'#17171a':'#fff');
+  const st={uncoated:[.96,.55,0,.22],silk:[.56,.22,0,.3],gloss:[.34,.08,.45,.35]}[S.stock];
+  grain.repeat.set(W/34,H/34);
+  const F3=FIN[S.fin]||['#ffffff',0,.5];mE.color.set(S.tint).multiply(new THREE.Color(0xf1efe9));
+  for(const m of[mF,mB,...leaves.flatMap(l=>[l.m[0].material,l.m[1].material])]){const uu=m.userData.u;uu.uFin.value=m===mB?fin[1]:fin[0];uu.uFC.value.set(F3[0]);uu.uFP.value.set(F3[1],F3[2]);m.roughness=st[0];m.bumpScale=st[1];if((m.clearcoat>0)!==(st[2]>0))m.needsUpdate=true;m.clearcoat=st[2];m.clearcoatRoughness=.16;m.specularIntensity=st[3]*1.6;m.color.set(S.tint).multiply(new THREE.Color(S.stock==='uncoated'?0xf6f3ea:0xfbfbf9));m.userData.u.uTrans.value=mix(.34,.07,clamp((S.gsm-80)/180))}
+  dirty=true;
+}
+function refresh(re){
+  setupFold();if(isBook())buildBook();if(S.pose==='stand'&&!(xOnly()&&FOLDS[S.fold].stand))S.pose='lie';poseTo=S.pose==='stand'?1:0;
+  T=clamp(T,0,maxT);findCover();radius=Math.hypot(isBook()?W*2:W,H)/200;buildExtras();radius=Math.max(radius,sceneFar);look();marks();paint();geom=true;save_();
+  if(re){if(lastR)settle();view(viewName,true)}
+}
+function resetT(){anim=null;looping=false;$('loop').setAttribute('aria-pressed','false')}
+/* Motion: each fold step is eased by itself, with an optional pause before the next. Used by the player and the video. */
+const EASE={smooth:t=>ez(t),even:t=>t,soft:t=>1-Math.pow(1-t,3.2),slowstart:t=>t*t*(1.9-.9*t),bounce:t=>{const c=.55;if(t<c)return Math.pow(t/c,2.2);const u=(t-c)/(1-c);return 1-Math.abs(Math.sin(u*Math.PI*2.5))*Math.pow(1-u,2.2)*.16},hand:t=>{const a=ez(clamp(t/.62))*.62,b=ez(clamp((t-.5)/.5))*.38;return a+b}};
+const topT=()=>S.pose==='stand'?FOLDS[S.fold].stand:maxT*S.stop;
+function track(a,b){ // from a to b: where T is at any second
+  const up=b>a,cuts=[a];for(let k=up?Math.floor(a+1e-6)+1:Math.ceil(a-1e-6)-1;up?k<b-1e-6:k>b+1e-6;k+=up?1:-1)cuts.push(k);cuts.push(b);
+  const unit=S.dur*(isBook()?.5:1),seg=[];let t=0;for(let i=1;i<cuts.length;i++){const d=Math.max(.25*unit,Math.abs(cuts[i]-cuts[i-1])*unit);seg.push([t,d,cuts[i-1],cuts[i]]);t+=d+(i<cuts.length-1?S.gap:0)}
+  const f=EASE[S.ease]||EASE.smooth;return{len:Math.max(.01,t),T:q=>{let g=seg[0];for(const z of seg)if(q>=z[0])g=z;return mix(g[2],g[3],clamp(f(clamp((q-g[0])/g[1]))))}};
+}
+const go=to=>{anim={from:T,to,t:0,k:track(T,to)}};
+const label=()=>{const f=anim?anim.to>anim.from:T<maxT*.5;const bk=isBook();$('play').textContent=anim?'Pause':T>=topT()*.98||(T>.02&&lastTo===0)?(bk?'Back to cover':'Unfold'):bk?'Flip through':'Fold';if(bk){if(anim)bookTo=anim.to;pageNote();sharpen()}};
+let lastTo=1;
+function toggle(){if(anim){resetT();label();return}const m=topT(),to=T>=m*.98?0:T<=.02?m:lastTo?m:0;lastTo=to;go(to);label()}
+$('play').onclick=toggle;
+$('loop').onclick=()=>{looping=!looping;$('loop').setAttribute('aria-pressed',looping);if(looping&&!anim)toggle()};
+$('prog').onchange=()=>{if(isBook())leafTo(Math.round(T))};
+$('prog').oninput=e=>{resetT();T=+e.target.value;geom=true;lastTo=T<maxT*.5?maxT:0;label();save_()};
+const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){S[id]=id==='dir'?+b.dataset.v:b.dataset.v;fn()}});
+seg('size',()=>refresh(true));seg('orient',()=>refresh(true));seg('fit',()=>refresh());seg('dir',()=>refresh());seg('stock',()=>refresh());seg('light',()=>refresh());
+seg('pose',()=>{refresh();if(S.pose==='stand'){resetT();go(FOLDS[S.fold].stand)}label()});
+$('basic').onclick=$('planes').onclick=$('more').onclick=$('made').onclick=e=>{const b=e.target.closest('button');if(!b)return;resetT();const o=FOLDS[S.fold],f=FOLDS[b.dataset.v];S.fold=b.dataset.v;
+  if(!!o.book!==!!f.book){if(f.book)S.was=[S.size,S.orient];const a=fileList()[0];if(a&&a.kind==='pdf')useSize(a.w,a.h);else if(f.book){S.size='A5';S.orient='p'}else if(S.was)[S.size,S.orient]=S.was}
+  const again=!!(o.book||f.book||o.dims||f.dims);if(FOLDS[S.fold].dir)S.dir=1;const st=S.pose==='stand';T=0;if(!!o.book!==!!f.book)viewName=f.book?'read':'persp';refresh(again);lastTo=maxT;go(st&&S.pose==='stand'?FOLDS[S.fold].stand:isBook()?1:FOLDS[S.fold].show||topT());label()};
+for(const id of['gsm','wear','ang','dof'])$(id).oninput=e=>{S[id]=+e.target.value;if(id==='ang'||id==='dof'){dirty=true;save_()}else refresh()};
+$('guides').onchange=e=>{S.guides=e.target.checked;paint();save_()};
+$('swatches').innerHTML=STAGES.map(([n,h])=>`<button data-v="${h}" style="background:${h}" aria-label="${n} table" title="${n}"></button>`).join('');
+$('swatches').onclick=e=>{const b=e.target.closest('button');if(b){S.bg=b.dataset.v;look();marks();save_()}};
+$('open').onclick=()=>$('file').click();$('file').onchange=e=>{const l=[...e.target.files];e.target.value='';load(l)};
+let oneSide='out';for(const[id,sd]of[['fOut','out'],['fIn','in']])$(id).onclick=()=>{oneSide=sd;$('file1').click()};$('file1').onchange=e=>{const l=[...e.target.files];e.target.value='';load(l,oneSide)};
+/* Tabs, and controls that simply set one value */
+const tabTo=t=>{S.tab=t;for(const d of document.querySelectorAll('.tab'))d.hidden=d.dataset.tab!==t;for(const b of $('tabs').children){b.setAttribute('aria-selected',b.dataset.t===t);b.tabIndex=b.dataset.t===t?0:-1}};
+$('tabs').onclick=e=>{const t=e.target.dataset.t;if(t){tabTo(t);document.querySelector('aside').scrollTop=0;save_()}};
+$('tabs').onkeydown=e=>{const b=[...$('tabs').children],i=b.indexOf(document.activeElement),d=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(d&&i>=0){const n=b[(i+d+b.length)%b.length];n.click();n.focus()}};
+seg('mode',()=>{if(before)$('tshow').click();if(S.mode==='panels'&&files.size&&!isBook()&&!FOLDS[S.fold].dims)fitPanels(fileList()[0]);refresh(true)});
+const MOT={dur:1.9,gap:0,holdO:.6,holdC:1.1,stop:1,bend:1,swing:24,zoom:1.8};
+const units={dur:v=>v.toFixed(1)+' s',gap:v=>v.toFixed(1)+' s',holdO:v=>v.toFixed(1)+' s',holdC:v=>v.toFixed(1)+' s',stop:v=>Math.round(v*100)+'%',bend:v=>v<.05?'none':v.toFixed(2)+'×',swing:v=>v+'°',zoom:v=>v.toFixed(2)+'×'};
+for(const id in MOT)$(id).oninput=e=>{S[id]=+e.target.value;more();filmText();if(id==='bend')geom=true;if(id==='stop'&&!anim){T=topT();$('prog').value=T;geom=true;lastTo=0;label()}save_()};
+$('ease').onchange=e=>{S.ease=e.target.value;save_()};
+$('mtry').onclick=()=>{resetT();T=0;geom=true;lastTo=0;go(topT());label()};
+$('mreset').onclick=()=>{Object.assign(S,MOT,{ease:'smooth'});more();filmText();geom=true;save_()};
+for(const id of['fin','finSide','finBy','scene','surf'])$(id).onchange=e=>{S[id]=e.target.value;if(id==='surf'&&S.surf==='photo'&&!photoOk)$('pfile').click();if(id==='scene')refresh(true);else{look();more();if(id!=='surf')paint();save_()}};
+$('finCol').oninput=e=>{S.finCol=e.target.value;paint();save_()};$('finTol').oninput=e=>{S.finTol=+e.target.value;paint();save_()};$('finPage').onchange=()=>{paint();save_()};
+for(const id of['tOut','tIn'])$(id).onclick=e=>{if(S.fin==='none'||S.finBy!=='colour')return;const c=e.target,r=c.getBoundingClientRect(),w=r.width-16,h=r.height-16,k=Math.min(w/c.width,h/c.height),x=(e.clientX-r.left-r.width/2)/k+c.width/2,y=(e.clientY-r.top-r.height/2)/k+c.height/2;if(x<0||y<0||x>=c.width||y>=c.height)return;const d=c.getContext('2d').getImageData(x|0,y|0,1,1).data;S.finCol='#'+[0,1,2].map(i=>d[i].toString(16).padStart(2,'0')).join('');more();paint();save_()};
+$('pbtn').onclick=()=>$('pfile').click();$('pfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{await usePhoto(f);S.surf='photo';look();more();filesChanged()}catch{$('pbtn').textContent='That photo could not be opened. Choose another'}};
+$('surf').innerHTML=SURF.map(z=>`<option value="${z[0]}">${z[1]}</option>`).join('');
+$('tints').innerHTML=TINTS.map(([n,h])=>`<button data-v="${h}" style="background:${h}" aria-label="${n} paper" title="${n}"></button>`).join('');
+$('tints').onclick=e=>{const b=e.target.closest('button');if(b)setTint(b.dataset.v)};
+const setTint=v=>{S.tint=v.toLowerCase();look();more();save_()};
+$('tint').oninput=e=>setTint(e.target.value);
+$('tinthex').oninput=e=>{let v=e.target.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{3}$/i.test(v))return;if(/^#[0-9a-f]{6}$/i.test(v))setTint(v)};
+$('tinthex').onchange=e=>{const v=e.target.value.trim().replace(/^#?/,'#');if(/^#[0-9a-f]{3}$/i.test(v))setTint('#'+[...v.slice(1)].map(c=>c+c).join(''));e.target.value=S.tint};
+$('pmap').onchange=e=>{S.pm={...S.pm,[e.target.dataset.k]:e.target.value};paint();save_()};
+/* Bring every newer control in line with the settings. */
+function more(){
+  for(const id in MOT){$(id).value=S[id];$(id+'v').textContent=units[id](S[id])}
+  for(const id of['ease','fin','finSide','finBy','scene','surf','finCol','finTol'])$(id).value=S[id];
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',S.mode===b.dataset.v);for(const b of $('tints').children)b.setAttribute('aria-pressed',S.tint===b.dataset.v);$('tint').value=S.tint;if(document.activeElement!==$('tinthex'))$('tinthex').value=S.tint;
+  const bk=!!FOLDS[S.fold].book,pm=S.mode==='panels'&&!bk;$('finmore').hidden=S.fin==='none';$('finc').hidden=S.finBy!=='colour';$('finp').hidden=S.finBy!=='page';$('finTol').closest('.row').hidden=S.finBy!=='colour';$('finnote').hidden=S.finBy!=='colour';
+  document.querySelector('aside').classList.toggle('pick',S.fin!=='none'&&S.finBy==='colour');$('finish').hidden=bk;$('swatches').hidden=S.surf!=='plain';$('pbtn').hidden=S.surf!=='photo';$('scene').closest('.row').hidden=bk;$('swing').closest('.row').hidden=S.vcam!=='swing';$('zoom').closest('.row').hidden=!['zoomin','zoomout','zoom','spiral','glide'].includes(S.vcam);
+  $('mode').hidden=bk;$('sides').hidden=$('swap').hidden=bk||pm;$('pmap').hidden=!pm||!files.size;$('tpl').hidden=bk;$('sizeh').textContent=bk?'Page size':FOLDS[S.fold].dims?'Folder for sheets of':'Sheet, opened out';
+  $('modeNote').textContent=bk?(files.size?`${bookPages} pages in reading order${allPages().length%4?', filled up with blank pages to a multiple of four':''}.`:'Open a PDF with the pages in reading order, one page at a time.'):pm?(files.size?'Pages go to the panels by number, outside first. Change any of them below.':'Open a PDF with one page per panel.'):'One page for each side. A PDF with two pages fills both, or choose two separate files.';
+  if(pm&&files.size){const all=allPages(),o=[['blank','Blank'],...all.map(v=>{const[id,n]=v.split(':'),f=files.get(id);return[v,(f.n>1||files.size<2?'Page '+n:f.name.slice(0,14))+(files.size>1&&f.n>1?', '+f.name.slice(0,10):'')]})],sl=slots();
+    $('pmap').replaceChildren(...sl.map(q=>{const d=document.createElement('div');d.className='row';const l=document.createElement('label'),e=document.createElement('select');l.htmlFor=e.id='pm-'+q.key;e.id='pm-'+q.key;e.dataset.k=q.key;l.textContent=`${q.side==='out'?'Outside':'Inside'} ${q.p.n}`;const sm=document.createElement('small');sm.textContent=q.p.role[q.side]||(q.p.w.toFixed(0)+' × '+q.p.h.toFixed(0)+' mm');l.append(sm);e.append(...o.map(([v,t])=>new Option(t,v)));e.value=slotPage(q,all);d.append(l,e);return d}))}
+  readyNote();pathUI();
+}
+$('tshow').onclick=()=>{const a=$('pOut'),b=$('pIn'),on=!before;
+  if(on){before=[a.value,b.value];a.value=b.value='template';resetT();lastTo=maxT;go(0);label();view('top')}else{[a.value,b.value]=before;before=null;view('persp')}
+  $('tshow').setAttribute('aria-pressed',on);$('tshow').textContent=on?'Back to my artwork':'Show template on the paper';paint()};
+$('pOut').onchange=$('pIn').onchange=paint;$('rOut').onclick=()=>{S.rOut^=1;paint()};$('rIn').onclick=()=>{S.rIn^=1;paint()};
+$('swap').onclick=()=>{const a=$('pOut').value;$('pOut').value=$('pIn').value;$('pIn').value=a;[S.rOut,S.rIn]=[S.rIn,S.rOut];paint()};
+$('turn').onclick=()=>{flipTo+=Math.PI};
+let dragN=0;addEventListener('dragenter',e=>{e.preventDefault();dragN++;$('drop').hidden=false});addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('drop').hidden=true}});
+addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();dragN=0;$('drop').hidden=true;load([...e.dataTransfer.files])});
+canvas.addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){resetT();T=clamp(T+(e.key==='ArrowRight'?.03:-.03),0,maxT);geom=true;label()}});
+canvas.addEventListener('dblclick',()=>{if(!isBook())toggle()});ctl.addEventListener('end',autosave);
+new MutationObserver(()=>{look();marks()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{look();marks()});
+
+/* Camera */
+let viewName='persp',camAnim=null;
+function reach(){return Math.max(.55,Math.hypot(box[0],box[1]*1.1,box[2])/200,sceneR*1.04)}
+function view(n,snap){viewName=n;const d=[['persp',[.42,.86,1]],['top',[0,1,.001]],['read',[0,1,.42]],['low',[-.5,.3,1]]].find(v=>v[0]===n)[1],asp=Math.min(1,cam.aspect*.92);ctl.target.x=sceneX;ctl.target.z=0;
+  const to=new THREE.Vector3(...d).normalize().multiplyScalar(reach()*4.1/asp);to.add(ctl.target);if(snap){cam.position.copy(to);dirty=true}else camAnim={a:cam.position.clone(),b:to,t:0}}
+$('views').onclick=e=>{const v=e.target.dataset.view;if(v)view(v)};
+canvas.addEventListener('pointerdown',()=>camAnim=null);canvas.addEventListener('wheel',()=>camAnim=null,{passive:true});
+
+/* Frame loop */
+const ez=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function settle(){
+  if(extrasDirty)buildExtras();
+  if(geom){geom=false;const bk=isBook()&&leaves.length>0;front.visible=back.visible=edge.visible=!bk;bookG.visible=bk;extraG.visible=!bk;if(bk)solveBook(T);else{solve(T);place()}dirty=true;const r=reach();if(lastR&&Math.abs(r-lastR)>1e-5){vA.copy(cam.position).sub(ctl.target).multiplyScalar(Math.pow(r/lastR,isBook()||sceneR?1:.75));const y=box[1]*.005;cam.position.copy(ctl.target).add(vA);if(camAnim)camAnim.b.multiplyScalar(Math.pow(r/lastR,isBook()||sceneR?1:.75));cam.position.y+=y-ctl.target.y;ctl.target.y=y}lastR=r;focus.copy(ctl.target).setY(Math.max(ctl.target.y,box[1]*.006))}
+}
+function motion(dt){
+  if(show){stepShow(dt);return}
+  if(anim){anim.t+=still?1e3:dt;const t=anim.t/anim.k.len;T=anim.k.T(anim.t);geom=true;$('prog').value=T;
+    if(t>=1){T=anim.to;anim=null;wait=T>topT()*.5?S.holdC:S.holdO;lastTo=T>=topT()*.98||(looping&&T>.02)?0:maxT;label();save_()}}
+  else if(looping){wait-=dt;if(wait<0)toggle()}
+  for(const[g,s,t]of[[()=>poseA,v=>poseA=v,poseTo],[()=>flipA,v=>flipA=v,flipTo]]){const d=t-g();if(Math.abs(d)>1e-4){const k=still?1:1-Math.exp(-dt*5);s(Math.abs(d)<.002?t:g()+d*k);geom=true}}
+  settle();
+  if(camAnim){camAnim.t+=dt/(still?.01:.9);const k=ez(clamp(camAnim.t));const la=camAnim.a.length(),lb=camAnim.b.length();cam.position.copy(camAnim.a).lerp(camAnim.b,k).setLength(mix(la,lb,k));if(camAnim.t>=1)camAnim=null;dirty=true}
+  if(ctl.update())dirty=true;
+}
+let last=0,slow=0,ready=false;const FINAL=192;
+function frame(now){
+  requestAnimationFrame(frame);if(busy||self.__hold)return;const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;motion(dt);
+  if(dirty){dirty=false;nS=0;const blur=2+16/Kmove;for(let i=0;i<Kmove;i++)sample(i,blur);present();
+    if(raw<.5){slow=slow*.85+raw*.15;if(slow>.027&&Kmove>2){Kmove--;slow=.02}else if(slow<.0175&&Kmove<10&&(tick=(tick+1)%25)===0)Kmove++}}
+  else if(nS<FINAL){const k=Math.max(1,Kmove>>1);for(let i=0;i<k;i++)sample(nS,1.5);present()}
+  if(!ready){ready=true;$('msg').hidden=true}
+}
+let tick=0;
+
+/* Picture export */
+async function picture(w){busy=true;const o=[vw,vh],asp=cam.aspect;try{setRes(w,Math.round(w/asp));nS=0;for(let i=0;i<160;i++){sample(i,1.5);if(i%8===7)await new Promise(r=>setTimeout(r))}present();return await new Promise(r=>canvas.toBlob(r,'image/png'))}finally{busy=false;resize()}}
+/* Video export: every frame is posed, rendered with many samples and encoded, so playback is smooth however long it takes. */
+let stop=false,clip=null;const mc=new MessageChannel();let wake=null;mc.port1.onmessage=()=>wake?.();const breathe=()=>new Promise(r=>{wake=r;mc.port2.postMessage(0)});
+const FILM={size:{wide:[1920,1080],square:[1080,1080],tall:[1080,1920]},fine:{draft:10,good:28,best:72}};
+function filmPlan(){ // T at any moment, plus the length in seconds
+  const end=topT(),A=track(0,end),B=track(end,0),h0=S.holdO,h1=S.holdC;
+  if(S.vmove==='fold')return{len:h0+A.len+h1,T:t=>t<h0?0:A.T(t-h0)};
+  if(S.vmove==='unfold')return{len:h1+B.len+h0,T:t=>t<h1?end:B.T(t-h1)};
+  return{len:h0+A.len+h1+B.len,T:t=>t<h0?0:t<h0+A.len?A.T(t-h0):t<h0+A.len+h1?end:B.T(t-h0-A.len-h1)};
+}
+/* Camera moves. off: camera seen from the paper before the move; u: 0 to 1 through the clip. Moves that can loop end where they began. */
+const camUp=new THREE.Vector3(0,1,0),camAt=new THREE.Vector3(),camOff=new THREE.Vector3(),camSide=new THREE.Vector3();
+const camWide=()=>S.vcam==='swing'||S.vcam==='turn'||S.vcam==='hand'?1.12:1;
+/* Your own path: each stop keeps direction, height, distance and aim. A smooth curve runs through all of them, and
+   distances follow the paper as it gets smaller, so a stop looks as it did when it was set at the same fold. */
+let pathK=1;const dolly=()=>isBook()||sceneR?1:.75;
+const readStop=()=>{const o=cam.position.clone().sub(ctl.target),d=o.length();return{az:Math.atan2(o.x,o.z),el:Math.asin(clamp(o.y/d,-1,1)),d,rs:reach(),x:ctl.target.x-sceneX,y:ctl.target.y-box[1]*.005,z:ctl.target.z,T,pic:thumb()}};
+function pathAt(u){
+  const P=S.path,n=P.length-1,q=clamp(S.pathBack?(1-Math.cos(u*Math.PI*2))/2:sm(0,1,u))*n,i=Math.min(n-1,Math.floor(q)),t=q-i,az=[P[0].az];
+  for(let k=1;k<=n;k++){let a=P[k].az;while(a-az[k-1]>Math.PI)a-=Math.PI*2;while(a-az[k-1]<-Math.PI)a+=Math.PI*2;az.push(a)}
+  const cr=f=>{const b=f(i),c=f(i+1),a=i?f(i-1):b,d=i+2<=n?f(i+2):c,m=(c-a)/2,w=(d-b)/2,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*b+(t3-2*t2+t)*(n>1?m:c-b)+(3*t2-2*t3)*c+(t3-t2)*(n>1?w:c-b)};
+  return{az:cr(k=>az[k]),el:clamp(cr(k=>P[k].el),.02,1.569),ld:cr(k=>Math.log(P[k].d/Math.pow(P[k].rs,dolly()))),x:cr(k=>P[k].x),y:cr(k=>P[k].y),z:cr(k=>P[k].z)};
+}
+function moveCam(off,u){
+  if(S.vcam==='path'&&S.path.length>1){const a=pathAt(u),d=Math.exp(a.ld)*Math.pow(reach(),dolly())*pathK;camAt.set(sceneX+a.x,Math.max(0,box[1]*.005+a.y),a.z);camOff.set(Math.sin(a.az)*Math.cos(a.el),Math.sin(a.el),Math.cos(a.az)*Math.cos(a.el)).multiplyScalar(d);cam.position.copy(camAt).add(camOff);cam.position.y=Math.max(.05,cam.position.y);cam.lookAt(camAt);cam.updateMatrixWorld();focus.copy(camAt);return}
+  const k=S.vcam,go1=sm(0,1,u),there=(1-Math.cos(u*Math.PI*2))/2,tau=u*Math.PI*2;let az=0,z=1;camOff.copy(off);camAt.copy(ctl.target);
+  if(k==='turn')az=tau;else if(k==='swing')az=Math.sin(tau)*S.swing*Math.PI/180;
+  else if(k==='zoomin')z=Math.pow(S.zoom,go1);else if(k==='zoomout')z=Math.pow(S.zoom,1-go1);else if(k==='zoom')z=Math.pow(S.zoom,there);
+  else if(k==='spiral'){az=tau;z=Math.pow(S.zoom,there)}
+  else if(k==='rise'){const r=off.length(),a=Math.atan2(off.x,off.z),q=mix(.1,1.22,go1);camOff.set(Math.sin(a)*Math.sin(q),Math.cos(q),Math.cos(a)*Math.sin(q)).multiplyScalar(r)}
+  else if(k==='glide'){z=S.zoom;camSide.set(off.z,0,-off.x).normalize();camAt.addScaledVector(camSide,Math.sin(tau)*reach()*.55*(1-1/z))}
+  else if(k==='hand'){const r=reach();az=(Math.sin(tau)*.6+Math.sin(tau*3+1)*.25-Math.sin(1)*.25)*.05;z=1+Math.sin(tau*2)*.012;camAt.x+=Math.sin(tau*2)*r*.012;camAt.y+=Math.sin(tau*3)*r*.012}
+  if(az)camOff.applyAxisAngle(camUp,az);camOff.divideScalar(z);cam.position.copy(camAt).add(camOff);cam.lookAt(camAt);cam.updateMatrixWorld();if(k==='glide')focus.copy(camAt);
+}
+/* The same clip in real time, on screen. Any touch, click or key stops it. */
+let show=null;
+function preview(){if(busy)return;endShow();resetT();camAnim=null;show={t:0,plan:filmPlan(),off:cam.position.clone().sub(ctl.target).multiplyScalar(camWide()),was:{T,p:cam.position.clone(),t:ctl.target.clone(),q:cam.quaternion.clone(),lastR}};ctl.enabled=false;$('vprev').textContent='Stop preview'}
+function stepShow(dt){const h=show;h.t+=dt;if(h.t>=h.plan.len){endShow();return}
+  T=h.plan.T(h.t);$('prog').value=T;geom=true;cam.position.copy(ctl.target).add(h.off);settle();h.off.copy(cam.position).sub(ctl.target);moveCam(h.off,h.t/h.plan.len);dirty=true}
+function endShow(){if(!show)return;const w=show.was;show=null;T=w.T;geom=true;lastR=0;settle();ctl.target.copy(w.t);cam.position.copy(w.p);cam.quaternion.copy(w.q);lastR=w.lastR;ctl.enabled=true;$('prog').value=T;$('vprev').textContent='Preview with camera';label();dirty=true}
+function pathUI(){
+  $('path').hidden=S.vcam!=='path';const n=S.path.length;$('pback').checked=S.pathBack;$('padd').hidden=n>=6;
+  $('pathnote').textContent=n<2?`Rotate, zoom and fold the paper on screen until you like the shot, then add it. ${n?'Now add the end view.':'Start with the first view.'}`:'The camera travels through these views in order. Add up to six.';
+  $('padd').textContent=n===0?'Add as start view':n===1?'Add as end view':'Add this view at the end';
+  $('stops').replaceChildren(...S.path.map((q,i)=>{const li=document.createElement('li'),b=document.createElement('button'),im=document.createElement('img'),t=document.createElement('span'),set=document.createElement('button'),del=document.createElement('button'),nm=i===0?'Start':i===n-1?'End':`View ${i+1}`;
+    im.alt='';im.src=/^data:image\/jpeg/.test(q.pic)?q.pic:'';b.className='pic';b.setAttribute('aria-label',`Go to ${nm}`);b.append(im);b.onclick=()=>goStop(q);t.textContent=nm;set.className=del.className='link';set.textContent='Replace';set.setAttribute('aria-label',`Replace ${nm} with the view on screen`);del.textContent='Remove';del.setAttribute('aria-label',`Remove ${nm}`);
+    set.onclick=()=>{S.path=S.path.map((z,k)=>k===i?readStop():z);pathUI();save_()};del.onclick=()=>{S.path=S.path.filter((_,k)=>k!==i);pathUI();save_()};li.append(b,t,set,del);return li}));
+}
+function goStop(q){resetT();camAnim=null;T=clamp(q.T,0,maxT);$('prog').value=T;geom=true;settle();const d=q.d*Math.pow(reach()/q.rs,dolly());ctl.target.set(sceneX+q.x,Math.max(0,box[1]*.005+q.y),q.z);cam.position.set(Math.sin(q.az)*Math.cos(q.el),Math.sin(q.el),Math.cos(q.az)*Math.cos(q.el)).multiplyScalar(d).add(ctl.target);lastTo=T>=topT()*.98?0:maxT;label();dirty=true}
+$('padd').onclick=()=>{S.path=[...S.path,readStop()];pathUI();save_()};$('pback').onchange=e=>{S.pathBack=e.target.checked;save_()};
+$('vprev').onclick=()=>show?endShow():preview();
+for(const ev of['pointerdown','keydown','wheel'])addEventListener(ev,e=>{if(show&&e.target!==$('vprev'))endShow()},{capture:true,passive:true});
+async function film(opt={}){
+  const [w,h]=opt.size||FILM.size[S.vshape],fps=opt.fps||30,K=opt.samples||FILM.fine[S.vfine],plan=filmPlan(),N=Math.max(2,Math.round((opt.len||plan.len)*fps));
+  if(!self.VideoEncoder)throw{code:'no_encoder'};
+  const base={width:w,height:h,bitrate:Math.round(w*h*fps*(S.vfine==='draft'?.13:.24)),framerate:fps};let cfg=null;
+  for(const c of['avc1.640028','avc1.4d0028','avc1.42e028','vp09.00.40.08']){const t={...base,codec:c,...(c[0]==='a'?{avc:{format:'avc'}}:{})};try{if((await VideoEncoder.isConfigSupported(t)).supported){cfg=t;break}}catch{}}
+  if(!cfg)throw{code:'no_encoder'};
+  const{Muxer,ArrayBufferTarget}=await import('./vendor/mp4-muxer.js');
+  const mux=new Muxer({target:new ArrayBufferTarget(),video:{codec:cfg.codec[0]==='a'?'avc':'vp9',width:w,height:h,frameRate:fps},fastStart:'in-memory'});
+  let bad=null;const enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>bad=e});enc.configure(cfg);
+  // start from the framing on screen, widened if the video is narrower, and put everything back afterwards
+  const was={T,p:cam.position.clone(),t:ctl.target.clone(),q:cam.quaternion.clone(),asp:cam.aspect,lastR,loop:looping},fitA=a=>Math.min(1,a*.92);
+  endShow();anim=null;camAnim=null;looping=false;poseA=poseTo;flipA=flipTo;busy=true;stop=false;ctl.enabled=false;const t0=performance.now();
+  try{
+    geom=true;settle();const off=cam.position.clone().sub(ctl.target).multiplyScalar(fitA(was.asp)/fitA(w/h)*camWide()); // room for corners as it turns
+    pathK=fitA(was.asp)/fitA(w/h);cam.aspect=w/h;cam.updateProjectionMatrix();setRes(w,h);const up=new THREE.Vector3(0,1,0);
+    for(let i=0;i<N;i++){
+      T=plan.T(i/fps);geom=true;cam.position.copy(ctl.target).add(off);settle();off.copy(cam.position).sub(ctl.target);
+      moveCam(off,/^(zoomin|zoomout|rise)$/.test(S.vcam)||S.vcam==='path'&&!S.pathBack?i/(N-1):i/N);
+      nS=0;for(let k=0;k<K;k++){sample(k,1.5+20/K);if(k%8===7)await breathe();if(stop)throw{code:'stopped'}}present();
+      const f=new VideoFrame(canvas,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(f,{keyFrame:i%60===0});f.close();
+      do await breathe();while(enc.encodeQueueSize>3&&!bad);if(bad)throw bad;if(stop)throw{code:'stopped'};
+      const left=(performance.now()-t0)/(i+1)*(N-i-1)/1000;$('wbar').value=(i+1)/N;$('wtext').textContent=i<3?'Making the video':left>90?`About ${Math.round(left/60)} min left`:`About ${Math.max(1,Math.round(left/5)*5)} s left`;
+    }
+    await enc.flush();if(bad)throw bad;mux.finalize();return new Blob([mux.target.buffer],{type:'video/mp4'});
+  }finally{
+    pathK=1;if(enc.state!=='closed')enc.close();T=was.T;ctl.target.copy(was.t);geom=true;lastR=0;settle();cam.position.copy(was.p);cam.quaternion.copy(was.q);ctl.target.copy(was.t);anim=null;lastR=was.lastR;ctl.enabled=true;busy=false;resize();$('prog').value=T;label();
+  }
+}
+/* Picture with a see-through background. Rendered on a white and on a black table: what differs is table, what is
+   left is paper, and the darkening of the white table becomes a soft black shadow. */
+const mClear=new THREE.ShaderMaterial({vertexShader:vs,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending,uniforms:{w:{value:null},b:{value:null}},fragmentShader:`varying vec2 q;uniform sampler2D w,b;
+void main(){vec3 W=texture2D(w,q).rgb,B=texture2D(b,q).rgb;float a=clamp(1.-dot(W-B,vec3(1./3.)),0.,1.);vec3 c=B/max(a,.02);c=min(c*1.03,vec3(1.));c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c));if(a<.012)a=0.;gl_FragColor=vec4(c,a);}`});
+async function pictureClear(w,N=128){busy=true;const asp=cam.aspect,h=Math.round(w/asp),keepRT=rt(FT,false),out=new THREE.WebGLRenderTarget(w,h);
+  try{setRes(w,h);keepRT.setSize(w,h);fu.uFlat.value=1;
+    for(const v of[1,0]){floorM.color.setScalar(v);renderer.setClearColor(v?0xffffff:0,1);scene.background=new THREE.Color(v,v,v);nS=0;for(let i=0;i<N;i++){sample(i,1.5);if(i%8===7)await breathe()}
+      if(v){mAvg.uniforms.b.value=acc[0].texture;mAvg.uniforms.a.value=acc[0].texture;mAvg.uniforms.k.value=1;quad.material=mAvg;renderer.setRenderTarget(keepRT);renderer.render(qs,qc)}}
+    mClear.uniforms.w.value=keepRT.texture;mClear.uniforms.b.value=acc[0].texture;quad.material=mClear;renderer.setRenderTarget(out);renderer.render(qs,qc);
+    const d=new Uint8Array(w*h*4);renderer.readRenderTargetPixels(out,0,0,w,h,d);const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h);for(let y=0;y<h;y++)im.data.set(d.subarray(y*w*4,(y+1)*w*4),(h-1-y)*w*4);x.putImageData(im,0,0);
+    return await new Promise(r=>c.toBlob(r,'image/png'));
+  }finally{fu.uFlat.value=0;keepRT.dispose();out.dispose();renderer.setRenderTarget(null);busy=false;look();resize()}}
+
+/* ---------- Print-ready PDF: the original pages, still vector, placed on true-size sheets with bleed ---------- */
+function sheetsOut(){ // every printed side: size in mm and what goes where
+  if(isBook()){const all=bookList(),n=bookPages,o=[];for(let k=0;k<n/4;k++)for(const[a,b,t]of[[n-2*k,2*k+1,'outside'],[2*k+2,n-2*k-1,'inside']])o.push({w:W*2,h:H,name:`sheet ${k+1} ${t}`,list:[a,b].map((v,i)=>({val:all[v-1]||'blank',x:i*W,y:0,w:W,h:H,t:0}))});return o}
+  return['out','in'].map(side=>({w:W,h:H,name:side==='out'?'outside':'inside',list:placements(side).map(q=>flipped(side)?{...q,x:W-q.x-q.w,y:H-q.y-q.h,t:(q.t+2)%4}:q)}));
+}
+function readyNote(){const own=files.size>0;$('readynote').textContent=!own?'Open your own artwork first.':isBook()?`Puts ${bookPages} pages in printer order on ${bookPages/4} sheets, two pages side by side. Print double-sided, flipped on the short edge.`:panelMode()?'Puts your separate pages on one outside and one inside sheet, turned the right way, with 3 mm bleed where your pages have it.':'Page 1 outside, page 2 inside, at true size with a trim box and 3 mm bleed where your PDF has it.';$('rsave').disabled=!own}
+async function readyPdf(){
+  const L=await import('./vendor/pdf-lib.min.js'),K=72/25.4,B=3,out=await L.PDFDocument.create(),docs=new Map();
+  for(const sh of sheetsOut()){
+    const PW=(sh.w+2*B)*K,PH=(sh.h+2*B)*K,pg=out.addPage([PW,PH]);pg.setTrimBox(B*K,B*K,sh.w*K,sh.h*K);pg.setBleedBox(0,0,PW,PH);
+    for(const q of sh.list){if(!isPage(q.val))continue;const[id,n]=q.val.split(':'),f=files.get(id),[lw,lh]=(q.t%2?[q.h,q.w]:[q.w,q.h]).map(v=>v*K);
+      let pw,ph,c,vx=0,vy=0,pdf=null,im=null;
+      if(f.kind==='pdf'){const p=await f.doc.getPage(+n),v=p.view;if(p.rotate%360===0){pdf=p;pw=v[2]-v[0];ph=v[3]-v[1];vx=v[0];vy=v[1];c=f.crop&&Math.abs(pw-f.crop.pw)<2&&Math.abs(ph-f.crop.ph)<2?f.crop:null}else{im=await getPage(q.val,3500);pw=im.width;ph=im.height}}else{im=f.canvas;pw=im.width;ph=im.height}
+      c=c||{l:0,t:0,w:pw,h:ph};const k=Math[S.fit==='cover'?'max':'min'](lw/c.w,lh/c.h),hx=Math.min(c.w/2,lw/2/k),hy=Math.min(c.h/2,lh/2/k),cx=c.l+c.w/2,cy=c.t+c.h/2;
+      const at=[q.y<.1,q.x+q.w>sh.w-.1,q.y+q.h>sh.h-.1,q.x<.1],ext=[cy-hy,pw-cx-hx,ph-cy-hy,cx-hx].map((v,i)=>at[(i+q.t)%4]?Math.max(0,Math.min(v,B*K/k)):0);
+      const x0=cx-hx-ext[3],x1=cx+hx+ext[1],y0=cy-hy-ext[0],y1=cy+hy+ext[2],w=(x1-x0)*k,h=(y1-y0)*k,dx=(ext[1]-ext[3])/2*k,dy=(ext[2]-ext[0])/2*k,a=q.t*Math.PI/2,C=Math.cos(a),Sn=Math.sin(a);
+      const mx=(q.x+q.w/2+B)*K+dx*C-dy*Sn,my=PH-((q.y+q.h/2+B)*K+dx*Sn+dy*C),X=mx-(C*w/2+Sn*h/2),Y=my-(-Sn*w/2+C*h/2),opt={x:X,y:Y,width:w,height:h,rotate:L.degrees(-90*q.t)};
+      if(pdf){if(!docs.has(id))docs.set(id,await L.PDFDocument.load(await f.blob.arrayBuffer(),{ignoreEncryption:true}));const e=await out.embedPage(docs.get(id).getPage(+n-1),{left:vx+x0,right:vx+x1,bottom:vy+ph-y1,top:vy+ph-y0});pg.drawPage(e,opt)}
+      else{const t=document.createElement('canvas');t.width=Math.max(1,Math.round(x1-x0));t.height=Math.max(1,Math.round(y1-y0));const z=t.getContext('2d');z.fillStyle='#fff';z.fillRect(0,0,t.width,t.height);z.drawImage(im,-x0,-y0);const b=await new Promise(r=>t.toBlob(r,'image/jpeg',.95));pg.drawImage(await out.embedJpg(await b.arrayBuffer()),opt)}}
+  }
+  out.setTitle('Print-ready sheets');return new Blob([await out.save()],{type:'application/pdf'});
+}
+
+/* ---------- Check before printing ---------- */
+const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+async function check(){
+  const o=[],add=(l,t)=>o.push([l,t]);if(!files.size)return[['Look','Open your own artwork first. The samples are not checked.']];
+  const K=72/25.4,where=(sh,v)=>{const[id,n]=v.split(':'),f=files.get(id);return`${f.n>1?'Page '+n:f.name}`},seen={dpi:[],bleed:[],shape:[],edge:[],crease:[]};let pics=0,texts=0;
+  for(const sh of sheetsOut())for(const q of sh.list){if(!isPage(q.val))continue;const[id,n]=q.val.split(':'),f=files.get(id),lw=q.t%2?q.h:q.w,lh=q.t%2?q.w:q.h,nm=where(sh,q.val);
+    let cw,ch,cl=0,ct=0,p=null;if(f.kind==='pdf'){p=await f.doc.getPage(+n);const v=p.getViewport({scale:1}),c=f.crop&&Math.abs(v.width-f.crop.pw)<2&&Math.abs(v.height-f.crop.ph)<2?f.crop:{l:0,t:0,w:v.width,h:v.height};cw=c.w/K;ch=c.h/K;cl=c.l;ct=c.t;if(!(f.crop&&c===f.crop))seen.bleed.push(nm)}
+    else{const k0=Math[S.fit==='cover'?'max':'min'](lw/f.w,lh/f.h),d=Math.round(25.4/k0);pics++;if(d<250)seen.dpi.push([d,nm]);seen.bleed.push(nm);if(Math.abs(f.w/f.h/(lw/lh)-1)>.015)seen.shape.push(nm);continue}
+    if(Math.abs(cw/ch/(lw/lh)-1)>.015)seen.shape.push(nm);const k=Math[S.fit==='cover'?'max':'min'](lw/cw,lh/ch);
+    const ops=await p.getOperatorList(),O=pdfjs.OPS;let m=[1,0,0,1,0,0];const st=[];let low=1e9;
+    ops.fnArray.forEach((fn,i)=>{const a=ops.argsArray[i];if(fn===O.save)st.push(m);else if(fn===O.restore)m=st.pop()||[1,0,0,1,0,0];else if(fn===O.transform)m=mul(m,a);else if(fn===O.paintFormXObjectBegin){st.push(m);if(a&&a[0])m=mul(m,a[0])}else if(fn===O.paintFormXObjectEnd)m=st.pop()||m;
+      else if(fn===O.paintImageXObject||fn===O.paintInlineImageXObject){const w=fn===O.paintImageXObject?a[1]:a[0].width,h=fn===O.paintImageXObject?a[2]:a[0].height,W1=Math.hypot(m[0],m[1])/72*k,H1=Math.hypot(m[2],m[3])/72*k;if(W1>.3&&H1>.3){pics++;low=Math.min(low,w/W1,h/H1)}}});
+    if(low<250)seen.dpi.push([Math.round(low),nm]);
+    // text against trim edges and creases, in sheet millimetres
+    const v=p.getViewport({scale:1}),tc=await p.getTextContent(),a=q.t*Math.PI/2,C=Math.cos(a),Sn=Math.sin(a),cr=[0,1].map(ax=>isBook()?(ax?[]:[W]):lines[ax].map(l=>{let z=l.p;if(sh.name==='outside'){if(!ax)z=W-z;if(flipped('out'))z=(ax?H:W)-z}return z}));
+    for(const t of tc.items){if(!t.str||!t.str.trim())continue;texts++;const tm=mul(v.transform,t.transform),wd=t.width,hh=t.height||Math.hypot(t.transform[2],t.transform[3]),ux=tm[0]/Math.hypot(tm[0],tm[1]),uy=tm[1]/Math.hypot(tm[0],tm[1]);
+      const pts=[[tm[4],tm[5]],[tm[4]+ux*wd,tm[5]+uy*wd],[tm[4]+uy*hh*.7,tm[5]-ux*hh*.7]].map(([x,y])=>{const X=((x-cl)/K-cw/2)*k,Y=((y-ct)/K-ch/2)*k;return[q.x+q.w/2+X*C-Y*Sn,q.y+q.h/2+X*Sn+Y*C]}),xs=pts.map(z=>z[0]),ys=pts.map(z=>z[1]),b=[Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)];
+      if(b[1]<0||b[0]>sh.w||b[3]<0||b[2]>sh.h)continue;const word='“'+t.str.trim().slice(0,22)+'”';if(b[0]<4||b[1]>sh.w-4||b[2]<4||b[3]>sh.h-4)seen.edge.push(word);else if(cr[0].some(z=>b[1]>z-3&&b[0]<z+3)||cr[1].some(z=>b[3]>z-3&&b[2]<z+3))seen.crease.push(word)}
+  }
+  const few=(a,n=3)=>[...new Set(a)].slice(0,n).join(', ')+(new Set(a).size>n?` and ${new Set(a).size-n} more`:'');
+  if(seen.shape.length)add('Fix',`${few(seen.shape)}: a different shape from the space it fills, so it ${S.fit==='cover'?'gets cropped':'leaves white edges'}.`);else add('Good','Pages match the size of the paper.');
+  if(seen.dpi.length){seen.dpi.sort((a,b)=>a[0]-b[0]);const d=seen.dpi[0];add(d[0]<150?'Fix':'Look',`Lowest picture sharpness is ${d[0]} dpi (${d[1]}). Aim for 300, or 150 for a poster seen from a distance.`)}else if(pics)add('Good','Pictures are 250 dpi or sharper.');
+  if(seen.bleed.length)add('Look',`No bleed found on ${few(seen.bleed)}. If colour or photos run to the edge, export again with 3 mm bleed.`);else add('Good','Bleed is there.');
+  if(seen.edge.length)add('Fix',`Text within 4 mm of the trimmed edge: ${few(seen.edge)}.`);else if(texts)add('Good','Text keeps clear of the edges.');
+  if(seen.crease.length)add('Look',`Text on or within 3 mm of a ${isBook()?'spine':'crease'}: ${few(seen.crease)}. Fine for a big title across panels, risky for small text.`);else if(texts)add('Good',`Text keeps clear of the ${isBook()?'spine':'creases'}.`);
+  if(!texts)add('Look','No live text found. If your text is turned into shapes, check the margins yourself.');
+  if(isBook()){const n=allPages().length;if(n%4)add('Fix',`${n} pages. A stapled booklet needs a multiple of four, so ${bookPages-n} blank ${bookPages-n>1?'pages are':'page is'} added at the end.`);if(bookPages*S.gsm>64*130)add('Look','This is thick for staples. Ask your printer about glue binding or a lighter paper.')}
+  else{let most=1;const n=panels.length;most=Math.max(1,S.fold==='folder'?2:n/2);const load=S.gsm*Math.min(most,16);if(S.fold==='folder'){if(S.gsm<250)add('Look',`Folders usually need 300 g or more. This is set to ${S.gsm} g.`)}else if(load>900)add('Fix',`${S.gsm} g paper with ${Math.round(most)} layers at the last fold will crack or spring open. Try ${Math.max(80,Math.floor(900/most/10)*10)} g or lighter.`);else if(S.gsm>=170)add('Look',`At ${S.gsm} g, ask the printer to score the creases first.`);else add('Good',`${S.gsm} g suits this fold.`);
+    const thin=panels.filter(p=>Math.min(p.w,p.h)<25&&!/lue/.test(p.role.out));if(thin.length)add('Look',`Panel ${thin.map(p=>p.n).join(', ')} is under 25 mm wide. Folding machines may not manage it.`)}
+  add('Look','Not checked here: CMYK colours, spot colours and overprint. Your printer checks those.');
+  return o.sort((a,b)=>['Fix','Look','Good'].indexOf(a[0])-['Fix','Look','Good'].indexOf(b[0]));
+}
+$('check').onclick=async()=>{const b=$('check');b.disabled=true;b.textContent='Checking';let l;try{l=await check()}catch(e){console.error(e);l=[['Look','The check stopped on something unusual in this file. Try exporting the PDF again.']]}
+  $('checks').replaceChildren(...l.map(([k,t])=>{const li=document.createElement('li');li.className=k;const q=document.createElement('b');q.textContent=k;const d=document.createElement('span');d.textContent=t;li.append(q,d);return li}));b.disabled=false;b.textContent='Check again'};
+
+/* ---------- Projects: kept in this browser's own storage, files included ---------- */
+let dbp=null;const store=()=>dbp||(dbp=new Promise((ok,no)=>{const q=indexedDB.open('fold-mockup',1);q.onupgradeneeded=()=>{q.result.createObjectStore('projects',{keyPath:'id'});q.result.createObjectStore('files',{keyPath:'id'})};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}));
+const tx=async(st,mode,fn)=>{const d=await store();return new Promise((ok,no)=>{const t=d.transaction(st,mode),q=fn(t.objectStore(st));t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)})};
+let autoT=0,booted=false,prId=null;
+const thumb=()=>{const c=document.createElement('canvas');c.width=192;c.height=132;const k=Math.max(192/canvas.width,132/canvas.height),w=canvas.width*k,h=canvas.height*k;c.getContext('2d').drawImage(canvas,(192-w)/2,(132-h)/2,w,h);return c.toDataURL('image/jpeg',.8)};
+const record=(id,name)=>({id,name,at:Date.now(),S:JSON.parse(JSON.stringify(S)),T,sel:before?[...before,$('finPage').value]:[$('pOut').value,$('pIn').value,$('finPage').value],cam:[cam.position.toArray(),ctl.target.toArray()],flip:flipTo%(Math.PI*2),files:fileList().map(f=>f.id),photo:photoBlob,thumb:thumb()});
+async function keep(id,name){for(const f of files.values())if(!f.saved){await tx('files','readwrite',q=>q.put({id:f.id,name:f.name,blob:f.blob}));f.saved=true}await tx('projects','readwrite',q=>q.put(record(id,name)))}
+function autosave(){if(!booted||busy)return;clearTimeout(autoT);autoT=setTimeout(()=>keep('auto','').catch(()=>{}),900)}
+const filesChanged=autosave;
+function takeS(d){if(!d||typeof d!=='object')return;for(const k in S)if(k in d&&(d[k]===null||S[k]===null||typeof d[k]===typeof S[k]))S[k]=d[k];if(!FOLDS[S.fold])S.fold='letter';if(!EASE[S.ease])S.ease='smooth';if(!SURF.some(z=>z[0]===S.surf))S.surf='plain';
+  S.steps=(Array.isArray(S.steps)?S.steps:[]).filter(t=>t&&['left','right','top','bottom'].includes(t.m)&&Number.isFinite(t.p)).slice(0,6);if(!S.steps.length)S.steps=[{m:'left',o:'over',p:.5}];S.path=(Array.isArray(S.path)?S.path:[]).filter(q=>q&&['az','el','d','rs','x','y','z','T'].every(k=>Number.isFinite(q[k]))&&q.d>0&&q.rs>0).slice(0,6);if(!S.pm||typeof S.pm!=='object')S.pm={};if(!S.cr||typeof S.cr!=='object')S.cr={};if(!/^#[0-9a-f]{6}$/i.test(S.tint))S.tint='#ffffff';if(!/^#[0-9a-f]{6}$/i.test(S.finCol))S.finCol='#ff5a36'}
+async function restore(rec,blobs){ // blobs: optional files from a project file
+  const got=[];for(const id of rec.files||[]){const f=blobs?blobs.find(b=>b.id===id):await tx('files','readonly',q=>q.get(id));if(f)got.push(await readFile(new File([f.blob],f.name,{type:f.blob.type}),f.id))}
+  resetT();for(const f of files.values())f.doc?.destroy();files.clear();for(const f of got){f.saved=!blobs;files.set(f.id,f)}
+  const a=got.find(f=>f.kind==='pdf');if(a){pdfSize=[a.w,a.h];$('size').querySelector('[data-v=PDF]').disabled=false}
+  takeS(rec.S);if(S.size==='PDF'&&!pdfSize)S.size='A3';if(rec.photo)try{await usePhoto(rec.photo)}catch{}
+  const ok=v=>isPage(v)||['blank','sample'].includes(v),q=rec.sel||[];menus(ok(q[0])?q[0]:'sample',ok(q[1])?q[1]:'sample');if(isPage(q[2]))$('finPage').value=q[2];
+  ownN=-1;rowsFor='';T=Number.isFinite(rec.T)?rec.T:0;refresh();T=clamp(T,0,maxT);poseA=poseTo;flipA=flipTo=rec.flip||0;$('prog').value=T;geom=true;lastR=0;settle();tabTo(S.tab||'art');
+  if(rec.cam){ctl.target.fromArray(rec.cam[1]);cam.position.fromArray(rec.cam[0]);cam.lookAt(ctl.target)}lastTo=T>=topT()*.98?0:maxT;label();sayFile(files.size?fileLine():'Showing a sample leaflet. Your file stays in this browser.');dirty=true;
+}
+const prnote=t=>$('prnote').textContent=t;
+async function listProjects(){
+  let l=[];try{l=(await tx('projects','readonly',q=>q.getAll())).filter(z=>z.id!=='auto').sort((a,b)=>b.at-a.at)}catch{prnote('This browser does not allow saving here. Use a project file instead.')}
+  $('prlist').replaceChildren(...l.map(z=>{const li=document.createElement('li'),im=document.createElement('img'),n=document.createElement('button'),d=document.createElement('button'),sm=document.createElement('small');im.alt='';im.src=/^data:image\/jpeg/.test(z.thumb)?z.thumb:'';n.className='n';n.textContent=z.name;sm.textContent=`${FOLDS[z.S?.fold]?.name||''}, ${new Date(z.at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}`;n.append(sm);
+    n.onclick=async()=>{prnote(`Opening ${z.name}`);try{await restore(z);prId=z.id;$('prname').value=z.name;prnote(`${z.name} is open.`)}catch(e){console.error(e);prnote('That project could not be opened.')}};
+    d.className='link';d.textContent='Delete';d.setAttribute('aria-label',`Delete ${z.name}`);let sure=false;d.onclick=async()=>{if(!sure){sure=true;d.textContent='Delete it?';setTimeout(()=>{sure=false;d.textContent='Delete'},3500);return}await tx('projects','readwrite',q=>q.delete(z.id));if(prId===z.id)prId=null;await sweep();prnote(`${z.name} is deleted.`);listProjects()};li.append(im,n,d);return li}));
+}
+async function sweep(){const all=await tx('projects','readonly',q=>q.getAll()),used=new Set(all.flatMap(z=>z.files||[]).concat([...files.keys()])),ids=await tx('files','readonly',q=>q.getAllKeys());for(const id of ids)if(!used.has(id))await tx('files','readwrite',q=>q.delete(id))}
+$('prsave').onclick=async()=>{const n=$('prname').value.trim()||`${FOLDS[S.fold].name} ${new Date().toLocaleDateString()}`;try{const l=await tx('projects','readonly',q=>q.getAll()),same=l.find(z=>z.id!=='auto'&&z.name===n);prId=same?same.id:'p'+Date.now().toString(36);await keep(prId,n);$('prname').value=n;prnote(same?`${n} is updated.`:`${n} is saved.`);await sweep();listProjects()}catch(e){console.error(e);prnote('It could not be saved here. Your browser may be out of space. Use a project file instead.')}};
+$('prname').onkeydown=e=>{if(e.key==='Enter')$('prsave').click()};
+const b64=async b=>{const u=new Uint8Array(await b.arrayBuffer());let t='';for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(t)},unb=(t,type)=>new Blob([Uint8Array.from(atob(t),c=>c.charCodeAt(0))],{type});
+async function projectFile(){const rec=record('x',$('prname').value.trim()||'Fold project');rec.photo=photoBlob?{type:photoBlob.type,data:await b64(photoBlob)}:null;const fl=[];for(const f of files.values())fl.push({id:f.id,name:f.name,type:f.blob.type,data:await b64(f.blob)});return new Blob([JSON.stringify({kind:'fold-mockup',v:1,rec,files:fl})],{type:'application/json'})}
+async function openProjectFile(f){const j=JSON.parse(await f.text());if(j.kind!=='fold-mockup')throw 0;const rec=j.rec;rec.photo=rec.photo?unb(rec.photo.data,rec.photo.type):null;rec.files=j.files.map(z=>z.id);await restore(rec,j.files.map(z=>({id:String(z.id).replace(/\W/g,''),name:String(z.name),blob:unb(z.data,z.type)})));prId=null;$('prname').value=String(rec.name||'').slice(0,60);autosave()}
+$('primp').onclick=()=>$('prfile').click();$('prfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;prnote('Opening the project file');try{await openProjectFile(f);prnote('Project file opened. Press Save to keep it in this browser.')}catch(x){console.error(x);prnote('This is not a project file from this tool.')}};
+function exportsUI(d){
+  const saver=(btn,note,work,name,make)=>{const b=$(btn),t0=b.textContent;b.onclick=async()=>{b.disabled=true;b.textContent=work;const say=t=>$(note).textContent=t;try{const f=await make();await d.save({filename:name(),data:f});say('Saved.')}catch(e){if(e?.code!=='declined')console.error(e);say(e?.code==='declined'?'Not saved.':e?.code==='too_large'?'This file is too large to save here.':'Could not save it. Try again.')}b.textContent=t0;b.disabled=false;if(btn==='rsave')readyNote()}};
+  $('ready').hidden=$('prexp').hidden=false;
+  saver('rsave','rnote','Making the PDF',()=>`print-ready-${S.fold}.pdf`,readyPdf);
+  saver('saveclear','picnote','Rendering picture',()=>`fold-mockup-${S.fold}-clear.png`,()=>pictureClear(Math.min(2200,renderer.capabilities.maxTextureSize)));
+  saver('prexp','prnote','Making the file',()=>`${($('prname').value.trim()||'fold project').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,50)||'fold project'}.json`,projectFile);
+}
+const vnote=t=>$('vnote').textContent=t;
+function filmText(){const l=filmPlan().len;vnote(`${l.toFixed(1)} seconds, framed as you see it now. Keep this tab open while it renders.`)}
+for(const id of['vmove','vcam','vshape','vfine'])$(id).onchange=e=>{S[id]=e.target.value;more();filmText();save_()};
+$('wstop').onclick=()=>{stop=true;$('wtext').textContent='Stopping'};
+function filmUI(d){
+  $('film').hidden=false;const save=async()=>{try{await d.save({filename:`fold-${S.fold}-${S.vmove==='loop'?'fold-unfold':S.vmove}-${S.vshape}.mp4`,data:clip});vnote('Video ready.')}catch(e){vnote(e?.code==='declined'?'The video is ready. Press Save video when you want it.':e?.code==='host_unavailable'?'This app cannot save files. Open the page in a browser to save the video.':'Could not save it. Press Save video to try again.')}};
+  $('vsave').onclick=save;
+  $('vmake').onclick=async()=>{const v=$('vout'),side=document.querySelector('aside');if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src')}v.hidden=$('vsave').hidden=true;clip=null;
+    side.inert=true;$('bar').hidden=$('views').hidden=true;$('work').hidden=false;$('wbar').value=0;$('wtext').textContent='Making the video';let ok=false;
+    try{clip=await film();ok=true}catch(e){if(e?.code!=='stopped')console.error(e);vnote(e?.code==='stopped'?'Video cancelled.':e?.code==='no_encoder'?'This browser cannot make videos. Use a recent Chrome, Edge or Safari on a computer.':'The video could not be made. Try Draft quality or another browser.')}
+    side.inert=false;$('bar').hidden=$('views').hidden=false;$('work').hidden=true;
+    if(ok){v.src=URL.createObjectURL(clip);v.hidden=$('vsave').hidden=false;v.play().catch(()=>{});$('vsave').scrollIntoView({block:'nearest'});vnote('Video ready.');save()}};
+}
+/* Saving: an ordinary browser download. */
+const downloads={async save({filename,data}){const a=document.createElement('a'),u=URL.createObjectURL(data);a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}};
+Promise.resolve(downloads).then(d=>{filmUI(d);const ts=$('tsave');ts.hidden=false;ts.onclick=async()=>{ts.disabled=true;let n='Save template (PDF)';try{await d.save({filename:`fold-template-${S.size==='PDF'?Math.round(W)+'x'+Math.round(H):S.size}-${S.orient==='l'?'landscape':'portrait'}-${S.fold}.pdf`,data:new Blob([templatePdf()],{type:'application/pdf'})})}catch(e){if(e?.code!=='declined')n='Could not save. Try again'}ts.textContent=n;ts.disabled=false};
+  exportsUI(d);
+  const b=$('save');$('pics').hidden=false;b.onclick=async()=>{b.disabled=true;b.textContent='Rendering picture';let note='Save picture (PNG)';try{const f=await picture(Math.min(2800,renderer.capabilities.maxTextureSize));await d.save({filename:`fold-mockup-${S.size}-${S.fold}.png`,data:f})}catch(e){if(e?.code!=='declined')note='Could not save. Try again'}b.textContent=note;b.disabled=false}}).catch(()=>{});
+
+/* Keep settings when the page reloads with a new version */
+const save_=()=>autosave();
+function start(d){
+  takeS(d);if(S.size==='PDF')S.size='A3';
+  icons();menus('sample','sample');tabTo(S.tab);T=S.T;poseA=poseTo=S.pose==='stand'?1:0;
+  refresh();$('prog').value=T;solve(T);place();resize();ctl.target.y=box[1]*.005;lastR=reach();view('persp',true);lastTo=maxT;label();
+  new ResizeObserver(resize).observe($('stage'));requestAnimationFrame(frame);
+  document.fonts?.load('700 20px "Instrument Sans"').then(paint).catch(()=>{});
+  // pick up where the last visit stopped
+  tx('projects','readonly',q=>q.get('auto')).then(async z=>{if(z)await restore(z)}).catch(()=>{}).finally(()=>{booted=true;listProjects()});
+}
+start();
+
+/* Installing as an app, and working offline */
+let offer=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();offer=e;$('install').hidden=false});addEventListener('appinstalled',()=>$('install').hidden=true);
+$('install').onclick=async()=>{if(!offer)return;offer.prompt();await offer.userChoice;offer=null;$('install').hidden=true};
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
