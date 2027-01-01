@@ -18,6 +18,7 @@ After the first visit it also works offline.
 ## What it does
 
 - **Artwork:** drop a PDF on Outside and one on Inside, open one PDF with both sides, or use one page per panel. Bleed is trimmed off automatically.
+- **Sizes:** European (A1 to A6, B3 to B5) and US (Half letter to 24 × 36 in). Your PDF's size is recognised automatically.
 - **Folds:** 23 folds, a folder with pockets, a stapled booklet you can browse, and a builder for your own fold.
 - **Look:** paper type, weight and colour, foil and spot varnish, light, table colour or your own photo.
 - **Motion:** easing, timing, camera moves and your own camera path, saved as MP4 video.

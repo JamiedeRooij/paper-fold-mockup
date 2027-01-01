@@ -81,6 +81,7 @@ h1{font-size:19px;line-height:1.2;margin:0;font-weight:700}
 h2{font-size:14px;font-weight:600;margin:0 0 8px}
 section>p{margin:6px 0 0;font-size:13px;color:var(--soft)}
 #open{width:100%;min-height:46px;border:1px solid var(--ink);border-radius:10px;background:none;font-weight:600}#open.main{border:0;min-height:52px;background:var(--acc);color:var(--on)}
+#size{width:100%;min-height:46px;padding:0 10px}
 #sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin:0 0 12px}
 #sides canvas{width:100%;height:104px;object-fit:contain;display:block}
 #sides label{display:block;font-size:13px;font-weight:600;margin:0 0 5px}
@@ -149,8 +150,8 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;mi
     <div id="pmap" hidden></div>
   </section>
   <section>
-    <h2 id="sizeh">Sheet, opened out</h2>
-    <div class="seg" id="size"><button data-v="A2">A2</button><button data-v="A3">A3</button><button data-v="A4">A4</button><button data-v="A5">A5</button><button data-v="PDF" disabled>PDF</button></div>
+    <h2><label for="size" id="sizeh">Sheet, opened out</label></h2>
+    <select id="size"></select>
     <div class="seg" id="orient"><button data-v="l">Landscape</button><button data-v="p">Portrait</button></div>
     <div class="seg" id="fit"><button data-v="contain">Fit artwork</button><button data-v="cover">Fill sheet</button></div>
   </section>
@@ -270,7 +271,14 @@ try{THREE=await import('three');({OrbitControls}=await import('./vendor/OrbitCon
 
 /* ---------- Settings ---------- */
 const S={size:'A3',orient:'l',fit:'contain',fold:'letter',dir:0,pose:'lie',stock:'silk',gsm:150,wear:.45,guides:false,bg:null,light:'soft',ang:-62,dof:.15,rOut:0,rIn:0,T:.62,cr:{},vmove:'loop',vcam:'still',vshape:'wide',vfine:'good',mode:'sheet',pm:{},tint:'#ffffff',fin:'none',finSide:'both',finBy:'colour',finCol:'#ff5a36',finTol:.2,surf:'plain',photo:'',scene:'one',ease:'smooth',dur:1.9,gap:0,holdO:.6,holdC:1.1,stop:1,bend:1,swing:24,zoom:1.8,path:[],pathBack:true,tab:'art',was:null,steps:[{m:'right',o:'over',p:.6},{m:'left',o:'over',p:.3},{m:'top',o:'behind',p:.5}]};
-const SIZES={A2:[594,420],A3:[420,297],A4:[297,210],A5:[210,148]};
+/* Paper sizes in mm, long side first, grouped the way the menu shows them. US sizes are exact inches. */
+const inch=(a,b)=>[a*25.4,b*25.4];
+const REGIONS={European:{A1:['A1',[841,594]],A2:['A2',[594,420]],A3:['A3',[420,297]],A4:['A4',[297,210]],A5:['A5',[210,148]],A6:['A6',[148,105]],B3:['B3',[500,353]],B4:['B4',[353,250]],B5:['B5',[250,176]]},
+ US:{HalfLetter:['Half letter',inch(8.5,5.5)],Letter:['Letter',inch(11,8.5)],Legal:['Legal',inch(14,8.5)],Tabloid:['Tabloid',inch(17,11)],US12x18:['12 × 18',inch(18,12)],US18x24:['18 × 24',inch(24,18)],US24x36:['24 × 36',inch(36,24)]}};
+const SIZES=Object.fromEntries(Object.values(REGIONS).flatMap(g=>Object.entries(g).map(([k,v])=>[k,v[1]]))),sizeLabel=k=>(REGIONS.European[k]||REGIONS.US[k])[0];
+const nearSize=(a,b,tol=3)=>Object.entries(SIZES).map(([k,z])=>[k,Math.max(Math.abs(z[0]-a),Math.abs(z[1]-b))]).filter(z=>z[1]<tol).sort((x,y)=>x[1]-y[1])[0]?.[0];
+/* Measures on screen and in the template follow the sheet: inches for US sizes, millimetres for the rest. */
+const isUS=()=>S.size in REGIONS.US,unit=()=>isUS()?'in':'mm',mm=(v,d=0)=>isUS()?String(+(v/25.4).toFixed(d?3:2)):String(+v.toFixed(d)),area=(a,b,d=0)=>`${mm(a,d)} × ${mm(b,d)} ${unit()}`,bleedText=()=>isUS()?'0.125 in':'3 mm',safeText=()=>isUS()?'0.2 in':'5 mm';
 const STAGES=[['Stone','#d5d1ca'],['White','#f2f1ee'],['Clay','#c9755a'],['Mustard','#dda63a'],['Cobalt','#2b48c9'],['Graphite','#3a3a3f']];
 
 /* ---------- Folds ----------
@@ -315,7 +323,7 @@ const FOLDS={
  stepped:{name:'Stepped cross',set:2,adj:[[0,.42,.1,.9],[1,.58,.1,.9]],make:(W,H,c)=>[{ax:0,anchor:1,h:[[W*c[0],1,0,0,1]]},{ax:1,anchor:1,tilt:1,h:[[H*c[1],-1,0,0,1]]}]}
 };
 const HOW={"half": ["Fold the {L} panel over onto the {R} one."],
- "letter": ["Fold the {R} panel in first. It is 3 mm narrower so it tucks in.", "Fold the {L} panel over it."],
+ "letter": ["Fold the {R} panel in first. It is slightly narrower so it tucks in.", "Fold the {L} panel over it."],
  "z": ["Fold the {L} panel over onto the middle one.", "Fold the {R} panel away, underneath."],
  "gate": ["Fold the {L} and {R} flaps in so they meet in the middle."],
  "dgate": ["Fold the {L} and {R} flaps in.", "Fold the closed {L} half over onto the {R} half."],
@@ -387,7 +395,7 @@ function bendPoint(o,u,w,hint){
 }
 /* Work out hinge radii from the layers already stacked, and where each crease falls on the opened sheet. */
 function setupFold(){
-  const pts=SIZES[S.size]||pdfSize||SIZES.A4;const lg=Math.max(...pts),st=Math.min(...pts);
+  BLEED=isUS()?3.175:3;const pts=SIZES[S.size]||pdfSize||SIZES.A4;const lg=Math.max(...pts),st=Math.min(...pts);
   [W,H]=S.orient==='l'?[lg,st]:[st,lg];if(FOLDS[S.fold].dims)[W,H]=FOLDS[S.fold].dims(st,lg);
   TH=S.gsm*.00095*(S.stock==='uncoated'?1.25:S.stock==='silk'?1:.88);G=TH*1.35+.03;
   const def=FOLDS[S.fold],sw=noDir()?0:+S.dir,cr=creases(S.fold);
@@ -552,7 +560,7 @@ function namePanels(){
 
 /* ---------- Print template ----------
    One list of lines and words in millimetres, drawn either on the paper (canvas) or into a PDF. */
-const BLEED=3,INK={fold:'#e6007e',cut:'#d3261f',edge:'#8d8f91',safe:'#1c9ad6',text:'#17171a',soft:'#5d5c61'};
+let BLEED=3;const INK={fold:'#e6007e',cut:'#d3261f',edge:'#8d8f91',safe:'#1c9ad6',text:'#17171a',soft:'#5d5c61'};
 const mctx=document.createElement('canvas').getContext('2d'),tw=(t,z,b)=>{mctx.font=`${b?700:400} 100px Helvetica,Arial,sans-serif`;return mctx.measureText(t).width*z/100};
 const flipped=side=>side==='out'&&+S.dir&&!noDir(); // level creases: page 1 is set the other way up
 function template(side,forPdf,mini){
@@ -566,7 +574,7 @@ function template(side,forPdf,mini){
     let y=m+big*.74;say(String(p.n),m,y,big,1,slit&&!out?'#b9b8b4':0);
     y+=z*1.6;say(role||(slit?(out?`Page ${p.n}`:`Behind page ${p.n}`):`Panel ${p.n}`),m,y,z*1.15,1);
     if(mini)continue;
-    y+=z*1.35;say(out?'Outside':'Inside',m,y,z);y+=z*1.35;say(`${+pw.toFixed(1)} × ${+ph.toFixed(1)} mm`,m,y,z);
+    y+=z*1.35;say(out?'Outside':'Inside',m,y,z);y+=z*1.35;say(area(pw,ph,1),m,y,z);
     if(set&&y+z*1.6<ph-m){y+=z*1.35;say(set===2?'Set upside down':'Set sideways',m,y,z,1,INK.fold)}
     const ax=pw-m-2,al=Math.min(14,ph*.2);[[ax,m+al,ax,m],[ax,m,ax-2,m+3],[ax,m,ax+2,m+3]].forEach(a=>{const A=to(a[0],a[1]),B=to(a[2],a[3]);L(A[0],A[1],B[0],B[1],INK.text,.35)});
     if(q>30){const sx=X+5,sy=p.v+5,w=p.w-10,h=p.h-10;[[sx,sy,sx+w,sy],[sx+w,sy,sx+w,sy+h],[sx+w,sy+h,sx,sy+h],[sx,sy+h,sx,sy]].forEach(a=>L(...a,INK.safe,.15,[1,1.5]))}
@@ -600,17 +608,17 @@ function templatePdf(){
   const pg=[];for(const side of['out','in']){const w=W+2*BLEED,h=H+2*BLEED;pg.push({w,h,c:draw(template(side,true),h,BLEED,BLEED),trim:1})}
   // page 3: the setup on one A4
   const o=[],T=(s,x,y,z,b,c)=>o.push({k:'t',x,y,z,s,r:0,b,c:c||INK.text}),wrap=(s,x,y,z,mw,b)=>{let l='';for(const w of s.split(' ')){if(l&&tw(l+' '+w,z,b)>mw){T(l,x,y,z,b);y+=z*1.4;l=w}else l=l?l+' '+w:w}T(l,x,y,z,b);return y+z*1.4};
-  T(FOLDS[S.fold].name,18,28,10,1);T(`Sheet ${Math.round(W)} × ${Math.round(H)} mm, folds to ${Math.round(folded[0])} × ${Math.round(folded[1])} mm`,18,36,4.4,0,INK.soft);
+  T(FOLDS[S.fold].name,18,28,10,1);T(`Sheet ${area(W,H)}, folds to ${area(folded[0],folded[1])}`,18,36,4.4,0,INK.soft);
   const k=Math.min(84/W,84/H),dh=H*k;let c3='';[['out',18,'Page 1: outside'],['in',108,'Page 2: inside']].forEach(([sd,x,t])=>{T(t,x,48,4.6,1);c3+=draw(template(sd,true,true),297,x,52,k)+'\n'});
   let y=52+dh+11;T('Creases',18,y,5,1);y+=7;
-  const pos=(ax,sd)=>lines[ax].map(l=>{let v=l.p;if(sd==='out'){if(!ax)v=W-v;if(flipped(sd))v=(ax?H:W)-v}return +v.toFixed(1)}).sort((a,b)=>a-b).join(', ');
-  for(const[sd,t]of[['out','Outside'],['in','Inside']]){const a=[];if(lines[0].length)a.push(`${pos(0,sd)} mm from the left`);if(lines[1].length)a.push(`${pos(1,sd)} mm from the top`);y=wrap(`${t}: ${a.join('; ')}`,18,y,4,174)}
-  if(cut)y=wrap(`Slit: ${+(cut.to-cut.from).toFixed(1)} mm long, centred on the long middle crease.`,18,y,4,174);
-  if(voids.length)y=wrap(`Cut away (outlined in red): ${voids.map(q=>`${+(q[1]-q[0]).toFixed(1)} × ${+(q[3]-q[2]).toFixed(1)}`).join(', ')} mm.`,18,y,4,174);
+  const pos=(ax,sd)=>lines[ax].map(l=>{let v=l.p;if(sd==='out'){if(!ax)v=W-v;if(flipped(sd))v=(ax?H:W)-v}return v}).sort((a,b)=>a-b).map(v=>mm(v,1)).join(', ');
+  for(const[sd,t]of[['out','Outside'],['in','Inside']]){const a=[];if(lines[0].length)a.push(`${pos(0,sd)} ${unit()} from the left`);if(lines[1].length)a.push(`${pos(1,sd)} ${unit()} from the top`);y=wrap(`${t}: ${a.join('; ')}`,18,y,4,174)}
+  if(cut)y=wrap(`Slit: ${mm(cut.to-cut.from,1)} ${unit()} long, centred on the long middle crease.`,18,y,4,174);
+  if(voids.length)y=wrap(`Cut away (outlined in red): ${voids.map(q=>area(q[1]-q[0],q[3]-q[2],1)).join(', ')}.`,18,y,4,174);
   y+=4;T('Fold it, inside facing you',18,y,5,1);y+=7;steps().forEach((t,i)=>y=wrap(`${i+1}. ${t}`,18,y,4,174));
   y+=4;T('Set it up',18,y,5,1);y+=7;
   const edge=(W>=H)!==!!flipped('out')?'short':'long';
-  for(const t of['Pages 1 and 2 are true size with 3 mm bleed all round. Run backgrounds and photos out to the page edge.','The arrow in each panel points to the top of that panel. Turn the artwork where it says so.','Keep text inside the blue dotted lines, 5 mm from every edge and crease.','Delete the template, or hide its layer, before you export for print.',`Test at home: print pages 1 and 2 at 100%, double-sided, flipped on the ${edge} edge.`])y=wrap(t,18,y,4,174);
+  for(const t of[`Pages 1 and 2 are true size with ${bleedText()} bleed all round. Run backgrounds and photos out to the page edge.`,'The arrow in each panel points to the top of that panel. Turn the artwork where it says so.',`Keep text inside the blue dotted lines, ${safeText()} from every edge and crease.`,'Delete the template, or hide its layer, before you export for print.',`Test at home: print pages 1 and 2 at 100%, double-sided, flipped on the ${edge} edge.`])y=wrap(t,18,y,4,174);
   y+=3;o.push({k:'l',x1:18,y1:y,x2:34,y2:y,c:INK.fold,w:.4,d:[4,2]},{k:'l',x1:78,y1:y,x2:94,y2:y,c:INK.fold,w:.4,d:[6,1.5,1,1.5]},{k:'l',x1:138,y1:y,x2:154,y2:y,c:INK.cut,w:.5});T('fold towards you',36,y+1.2,3.6);T('fold away',96,y+1.2,3.6);T('cut',156,y+1.2,3.6);
   pg.push({w:210,h:297,c:c3+draw(o,297,0,0)});
   const ob=[];ob[1]='<</Type/Catalog/Pages 2 0 R>>';ob[2]=`<</Type/Pages/Count ${pg.length}/Kids[${pg.map((_,i)=>`${5+i*2} 0 R`).join(' ')}]>>`;
@@ -626,8 +634,8 @@ const canvas=$('gl');let renderer;
 try{renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',preserveDrawingBuffer:true})}catch(e){fail(e);throw e}
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.autoClear=true;
 const mobile=matchMedia('(pointer:coarse)').matches,TEX=mobile?2048:4096,ANISO=renderer.capabilities.getMaxAnisotropy();
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.2,120);
-const ctl=new OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.09;ctl.maxPolarAngle=Math.PI/2-.03;ctl.minDistance=1.2;ctl.maxDistance=40;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.2,320);
+const ctl=new OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.dampingFactor=.09;ctl.maxPolarAngle=Math.PI/2-.03;ctl.minDistance=1.2;ctl.maxDistance=110;
 const key=new THREE.DirectionalLight(0xffffff,2.35),dome=new THREE.DirectionalLight(0xffffff,1.15);
 for(const l of[key,dome]){l.castShadow=true;l.shadow.mapSize.set(mobile?1024:2048,mobile?1024:2048);l.shadow.camera.near=1;l.shadow.camera.far=40;scene.add(l,l.target)}
 
@@ -695,19 +703,19 @@ function resize(){if(busy)return;const r=$('stage').getBoundingClientRect();if(r
 const LIGHT={soft:{s:.42,k:2.1,d:1.5,el:52},window:{s:.17,k:2.6,d:1.05,el:36},sun:{s:.012,k:3.0,d:.8,el:42}};
 const vA=new THREE.Vector3(),vB=new THREE.Vector3(),vD=new THREE.Vector3(),camP=new THREE.Vector3(),camQ=new THREE.Quaternion();
 function sample(i,blur){
-  const L=LIGHT[S.light],az=S.ang*Math.PI/180,el=L.el*Math.PI/180,Rr=radius*1.12;
+  const L=LIGHT[S.light],az=S.ang*Math.PI/180,el=L.el*Math.PI/180,Rr=radius*1.12,LD=Math.max(16,Rr*1.7);
   vD.set(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el));
   vA.set(0,1,0).cross(vD).normalize();vB.copy(vD).cross(vA);
   const r=Math.sqrt(hal(i,2))*L.s,t=hal(i,3)*6.2832;
-  key.position.copy(vD).addScaledVector(vA,Math.cos(t)*r).addScaledVector(vB,Math.sin(t)*r).normalize();key.position.y=Math.max(key.position.y,.08);key.position.multiplyScalar(16);
-  const cy=Math.sqrt(1-hal(i,5)*.985),sy=Math.sqrt(1-cy*cy),p=hal(i,7)*6.2832;dome.position.set(Math.cos(p)*sy,cy,Math.sin(p)*sy).multiplyScalar(16);
-  for(const l of[key,dome]){const c=l.shadow.camera;if(c.right!==Rr){c.left=c.bottom=-Rr;c.right=c.top=Rr;c.updateProjectionMatrix()}l.shadow.bias=-.0002;l.shadow.normalBias=.0035;l.shadow.radius=blur}
+  key.position.copy(vD).addScaledVector(vA,Math.cos(t)*r).addScaledVector(vB,Math.sin(t)*r).normalize();key.position.y=Math.max(key.position.y,.08);key.position.multiplyScalar(LD);
+  const cy=Math.sqrt(1-hal(i,5)*.985),sy=Math.sqrt(1-cy*cy),p=hal(i,7)*6.2832;dome.position.set(Math.cos(p)*sy,cy,Math.sin(p)*sy).multiplyScalar(LD);
+  for(const l of[key,dome]){const c=l.shadow.camera;if(c.right!==Rr){c.left=c.bottom=-Rr;c.right=c.top=Rr;c.far=LD*2.5;c.updateProjectionMatrix()}l.shadow.bias=-.0002;l.shadow.normalBias=.0035;l.shadow.radius=blur}
   key.intensity=L.k;dome.intensity=L.d;fu.uSum.value=1/(L.k+L.d);
   let jx=hal(i,2)-.5,jy=hal(i,3)-.5;
   camP.copy(cam.position);camQ.copy(cam.quaternion);
   const ap=S.dof*.012*camP.distanceTo(ctl.target);
   if(ap>0){const a=hal(i,11)*6.2832,q=Math.sqrt(hal(i,13))*ap;vA.set(1,0,0).applyQuaternion(camQ);vB.set(0,1,0).applyQuaternion(camQ);cam.position.addScaledVector(vA,Math.cos(a)*q).addScaledVector(vB,Math.sin(a)*q);const s=vh/2/Math.tan(cam.fov*Math.PI/360)/Math.max(.5,focus.distanceTo(camP));jx-=Math.cos(a)*q*s;jy+=Math.sin(a)*q*s}
-  cam.setViewOffset(vw,vh,jx,jy,vw,vh);
+  cam.near=Math.max(.2,camP.distanceTo(ctl.target)*.04);cam.setViewOffset(vw,vh,jx,jy,vw,vh);
   cam.updateMatrixWorld();
   renderer.setRenderTarget(shot);renderer.render(scene,cam);
   cam.position.copy(camP);cam.quaternion.copy(camQ);cam.clearViewOffset();cam.updateMatrixWorld();
@@ -813,9 +821,8 @@ function menus(o,i){
 }
 function options(list,o,i){list=[...list,['template','Template']];before=null;$('tshow').setAttribute('aria-pressed','false');$('tshow').textContent='Show template on the paper';for(const[id,v]of[['pOut',o],['pIn',i]]){const s=$(id);s.replaceChildren(...list.map(([val,t])=>new Option(t,val)));s.value=v}}
 function useSize(w,h){ // millimetres
-  pdfSize=[w,h];const a=Math.max(w,h),b=Math.min(w,h),hit=Object.entries(SIZES).find(([,s])=>Math.abs(s[0]-a)<3&&Math.abs(s[1]-b)<3);
-  S.size=hit?hit[0]:'PDF';S.orient=w>=h?'l':'p';$('size').querySelector('[data-v=PDF]').disabled=false;
-  return hit?hit[0]:`${Math.round(w)} × ${Math.round(h)} mm`;
+  pdfSize=[w,h];S.size=nearSize(Math.max(w,h),Math.min(w,h))||'PDF';S.orient=w>=h?'l':'p';sizeMenu();
+  return sizeName(w,h);
 }
 /* Print PDFs carry bleed, sometimes marks. Use the trim box if the file states one; otherwise, if the page
    is the same amount larger than an A size on both sides, take that as an even border. Points throughout. */
@@ -823,7 +830,9 @@ function findTrim(bytes,pw,ph,rot){
   const K=72/25.4;if(!rot&&bytes.length<8e7){let t='';const td=new TextDecoder('latin1');for(let i=0;i<bytes.length&&!t;i+=4e6){const m=/\/TrimBox\s*\[\s*([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)\s*\]/.exec(td.decode(bytes.subarray(i,i+4e6+200)));if(m)t=m.slice(1).map(Number)}
     if(t){const[x0,y0,x1,y1]=t,w=x1-x0,h=y1-y0;if(x0>=0&&y0>=0&&x1<=pw+1&&y1<=ph+1&&w>pw*.5&&h>ph*.5&&(pw-w>2||ph-h>2))return{l:x0,t:ph-y1,w,h,pw,ph}}}
   const a=Math.max(pw,ph)/K,b=Math.min(pw,ph)/K;
-  for(const z of Object.values(SIZES)){const d=a-z[0],e=b-z[1];if(d>3&&d<60&&Math.abs(d-e)<1.2){const w=pw-d*K,h=ph-e*K;return{l:d*K/2,t:e*K/2,w,h,pw,ph}}}
+  if(nearSize(a,b,1.5))return null; // already a standard sheet, so nothing to trim
+  const z=Object.values(SIZES).filter(z=>{const d=a-z[0],e=b-z[1];return d>3&&d<60&&Math.abs(d-e)<1.2}).sort((x,y)=>y[0]-x[0])[0];
+  if(z){const d=a-z[0],e=b-z[1];return{l:d*K/2,t:e*K/2,w:pw-d*K,h:ph-e*K,pw,ph}}
   return null}
 async function readFile(f,id){
   id=id||'f'+Math.random().toString(36).slice(2,9);const o={id,name:f.name||'File',blob:f,n:1,cache:new Map(),crop:null};
@@ -835,7 +844,7 @@ async function readFile(f,id){
 }
 const sayFile=t=>$('fname').textContent=t;
 const fileLine=()=>fileList().map(f=>`${f.name}: ${f.kind==='img'?'image':`${f.n} ${f.n>1?'pages':'page'}, ${sizeName(f.w,f.h)}${f.crop?', bleed trimmed off':''}`}`).join('. ');
-const sizeName=(w,h)=>{const a=Math.max(w,h),b=Math.min(w,h),hit=Object.entries(SIZES).find(([,z])=>Math.abs(z[0]-a)<3&&Math.abs(z[1]-b)<3);return hit?hit[0]:`${Math.round(w)} × ${Math.round(h)} mm`};
+const sizeName=(w,h)=>{const k=nearSize(Math.max(w,h),Math.min(w,h));return k?sizeLabel(k):`${Math.round(w)} × ${Math.round(h)} mm`};
 /* list: File objects. side: 'out' or 'in' to fill that side only; otherwise the files replace everything.
    One PDF gives page 1 outside and page 2 inside; two files give front and back. */
 async function load(list,side){
@@ -857,7 +866,7 @@ async function load(list,side){
 }
 function prune(){const used=new Set([$('pOut').value,$('pIn').value,...Object.values(S.pm),$('finPage').value].filter(isPage).map(v=>v.split(':')[0]));if(S.mode==='panels'||isBook())return;for(const[id,f]of files)if(!used.has(id)){f.doc?.destroy();files.delete(id)}}
 /* One page per panel: find the sheet whose front cover matches the page. */
-function fitPanels(a){const was=[S.size,S.orient];for(const z of['A2','A3','A4','A5'])for(const q of['l','p']){S.size=z;S.orient=q;setupFold();findCover();const c=panels[0],t=cover.turn[`${c.a},${c.b}`]%2,w=t?c.h:c.w,h=t?c.w:c.h;if(Math.abs(w-a.w)<4&&Math.abs(h-a.h)<4)return true}[S.size,S.orient]=was;return false}
+function fitPanels(a){const was=[S.size,S.orient];let best=4,hit=null;for(const z in SIZES)for(const q of['l','p']){S.size=z;S.orient=q;setupFold();findCover();const c=panels[0],t=cover.turn[`${c.a},${c.b}`]%2,w=t?c.h:c.w,h=t?c.w:c.h,d=Math.max(Math.abs(w-a.w),Math.abs(h-a.h));if(d<best-.01){best=d;hit=[z,q]}}[S.size,S.orient]=hit||was;return!!hit}
 
 /* ---------- Stapled booklet ---------- */
 const isBook=()=>!!FOLDS[S.fold].book&&!before;
@@ -972,31 +981,34 @@ function icons(){ // each icon is the fold's own profile, computed by the same m
   [W,H,bends,lines,G,TH]=keep;
 }
 function marks(){
-  for(const id of['size','orient','fit','dir','pose','stock','light'])for(const b of $(id).children)b.setAttribute('aria-pressed',String(S[id])===b.dataset.v);
+  $('size').value=S.size;for(const id of['orient','fit','dir','pose','stock','light'])for(const b of $(id).children)b.setAttribute('aria-pressed',String(S[id])===b.dataset.v);
   for(const b of foldBtns())b.setAttribute('aria-pressed',S.fold===b.dataset.v);
   for(const b of $('swatches').children)b.setAttribute('aria-pressed',bgHex()===b.dataset.v);
   for(const id of['gsm','wear','ang','dof'])$(id).value=S[id];$('guides').checked=S.guides;for(const id of['vmove','vcam','vshape','vfine']){$(id).value=S[id];if($(id).selectedIndex<0){$(id).selectedIndex=0;S[id]=$(id).value}}filmText();$('gsmv').textContent=S.gsm+' g';
   const can=xOnly()&&!!FOLDS[S.fold].stand;$('pose').children[1].disabled=!can;$('pose').children[1].title=can?'':S.fold==='slit'?'This fold stands up by itself':'This fold only lies flat';
   for(const b of $('dir').children)b.disabled=noDir();$('dir').hidden=noDir();$('pose').hidden=!can;creaseRows();ownRows();$('how').replaceChildren(...steps().map(t=>{const l=document.createElement('li');l.textContent=t;return l}));
-  $('dim').textContent=`Folded ${Math.round(folded[0])} × ${Math.round(folded[1])} mm`;$('dim2').textContent=`Open ${Math.round(W)} × ${Math.round(H)} mm, ${lines[0].length+lines[1].length} ${lines[0].length+lines[1].length>1?'creases':'crease'}${cut?', 1 slit':voids.length?', cut to shape':''}`;
+  $('dim').textContent=`Folded ${area(folded[0],folded[1])}`;$('dim2').textContent=`Open ${area(W,H)}, ${lines[0].length+lines[1].length} ${lines[0].length+lines[1].length>1?'creases':'crease'}${cut?', 1 slit':voids.length?', cut to shape':''}`;
   $('prog').max=maxT;$('views').querySelector('#turn').hidden=false;more();
-  bookBar();if(isBook()){$('dim').textContent=`${bookPages} pages, ${Math.round(W)} × ${Math.round(H)} mm`;$('dim2').textContent=innerWidth<761?'Swipe or tap a page to turn it.':'Drag or click a page to turn it. Drag beside the booklet to look around.'}
+  bookBar();if(isBook()){$('dim').textContent=`${bookPages} pages, ${area(W,H)}`;$('dim2').textContent=innerWidth<761?'Swipe or tap a page to turn it.':'Drag or click a page to turn it. Drag beside the booklet to look around.'}
 }
 let ownN=-1;
 function ownRows(){
   $('own').hidden=S.fold!=='custom';if(S.fold!=='custom')return;
   if(ownN!==S.steps.length){ownN=S.steps.length;$('osteps').innerHTML=S.steps.map((t,i)=>`<div class="step" data-i="${i}"><b>${i+1}</b><select aria-label="Step ${i+1}, side that moves" data-k="m">${['left','right','top','bottom'].map(v=>`<option value="${v}">${v[0].toUpperCase()+v.slice(1)}</option>`).join('')}</select><select aria-label="Step ${i+1}, direction" data-k="o"><option value="over">over</option><option value="behind">behind</option></select><button class="link" data-del="${i}" aria-label="Remove step ${i+1}">Remove</button><input type="range" min="0.05" max="0.95" step="0.005" data-k="p" aria-label="Step ${i+1}, crease position"><output></output></div>`).join('')}
-  [...$('osteps').children].forEach((d,i)=>{const t=S.steps[i];for(const e of d.querySelectorAll('[data-k]'))e.value=t[e.dataset.k];const x=t.m==='left'||t.m==='right';d.querySelector('output').textContent=`${Math.round(t.p*(x?W:H))} mm from the ${x?'left':'top'}`});
+  [...$('osteps').children].forEach((d,i)=>{const t=S.steps[i];for(const e of d.querySelectorAll('[data-k]'))e.value=t[e.dataset.k];const x=t.m==='left'||t.m==='right';d.querySelector('output').textContent=`${mm(t.p*(x?W:H))} ${unit()} from the ${x?'left':'top'}`});
   $('oadd').hidden=S.steps.length>=6;
 }
 $('osteps').oninput=e=>{const k=e.target.dataset.k,i=+e.target.closest('.step').dataset.i;S.steps=S.steps.map((t,j)=>j===i?{...t,[k]:k==='p'?+e.target.value:e.target.value}:t);refresh()};
 $('osteps').onclick=e=>{const d=e.target.dataset.del;if(d===undefined||S.steps.length<2)return;S.steps=S.steps.filter((_,i)=>i!==+d);ownN=-1;refresh()};
 $('oadd').onclick=()=>{S.steps=[...S.steps,{m:'left',o:'over',p:.75}];refresh()};
+function sizeMenu(){const t=(k,[n,z])=>new Option(k in REGIONS.US?(/^\d/.test(n)?`${n} in`:`${n}, ${+(z[1]/25.4).toFixed(2)} × ${+(z[0]/25.4).toFixed(2)} in`):`${n}, ${z[1]} × ${z[0]} mm`,k);
+  $('size').replaceChildren(...Object.entries(REGIONS).map(([g,l])=>{const o=document.createElement('optgroup');o.label=g+' sizes';o.append(...Object.entries(l).map(([k,v])=>t(k,v)));return o}));
+  if(pdfSize&&!nearSize(Math.max(...pdfSize),Math.min(...pdfSize))){const o=document.createElement('optgroup');o.label='Your file';o.append(new Option(`PDF, ${Math.round(Math.min(...pdfSize))} × ${Math.round(Math.max(...pdfSize))} mm`,'PDF'));$('size').append(o)}$('size').value=S.size}
 let rowsFor='';
 function creaseRows(){
   const adj=FOLDS[S.fold].adj,box=$('crease');box.hidden=!adj;if(!adj)return;const c=creases(S.fold),sw=+S.dir&&!noDir();
   if(rowsFor!==S.fold){rowsFor=S.fold;$('crows').innerHTML=adj.map((a,i)=>`<div class="row"><label for="cr${i}">${adj.length>1?'Crease '+(i+1):'Crease'} <output id="cv${i}"></output></label><input type="range" id="cr${i}" data-i="${i}" min="${a[2]}" max="${a[3]}" step="0.001"></div>`).join('')}
-  adj.forEach((a,i)=>{const L=lim()[sw?1-a[0]:a[0]];$('cr'+i).value=c[i];$('cv'+i).textContent=Math.round(c[i]*L)+' mm'});
+  adj.forEach((a,i)=>{const L=lim()[sw?1-a[0]:a[0]];$('cr'+i).value=c[i];$('cv'+i).textContent=mm(c[i]*L)+' '+unit()});
 }
 $('crows').oninput=e=>{const i=+e.target.dataset.i,adj=FOLDS[S.fold].adj,c=creases(S.fold);let v=+e.target.value;
   const sw=+S.dir&&!noDir(),L=lim()[sw?1-adj[i][0]:adj[i][0]],gap=15/L; // panels stay at least 15 mm wide
@@ -1042,10 +1054,10 @@ $('loop').onclick=()=>{looping=!looping;$('loop').setAttribute('aria-pressed',lo
 $('prog').onchange=()=>{if(isBook())leafTo(Math.round(T))};
 $('prog').oninput=e=>{resetT();T=+e.target.value;geom=true;lastTo=T<maxT*.5?maxT:0;label();save_()};
 const seg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled){S[id]=id==='dir'?+b.dataset.v:b.dataset.v;fn()}});
-seg('size',()=>refresh(true));seg('orient',()=>refresh(true));seg('fit',()=>refresh());seg('dir',()=>refresh());seg('stock',()=>refresh());seg('light',()=>refresh());
+$('size').onchange=e=>{S.size=e.target.value;refresh(true)};seg('orient',()=>refresh(true));seg('fit',()=>refresh());seg('dir',()=>refresh());seg('stock',()=>refresh());seg('light',()=>refresh());
 seg('pose',()=>{refresh();if(S.pose==='stand'){resetT();go(FOLDS[S.fold].stand)}label()});
 $('basic').onclick=$('planes').onclick=$('more').onclick=$('made').onclick=e=>{const b=e.target.closest('button');if(!b)return;resetT();const o=FOLDS[S.fold],f=FOLDS[b.dataset.v];S.fold=b.dataset.v;
-  if(!!o.book!==!!f.book){if(f.book)S.was=[S.size,S.orient];const a=fileList()[0];if(a&&a.kind==='pdf')useSize(a.w,a.h);else if(f.book){S.size='A5';S.orient='p'}else if(S.was)[S.size,S.orient]=S.was}
+  if(!!o.book!==!!f.book){if(f.book)S.was=[S.size,S.orient];const a=fileList()[0];if(a&&a.kind==='pdf')useSize(a.w,a.h);else if(f.book){S.size=isUS()?'HalfLetter':'A5';S.orient='p'}else if(S.was)[S.size,S.orient]=S.was}
   const again=!!(o.book||f.book||o.dims||f.dims);if(FOLDS[S.fold].dir)S.dir=1;const st=S.pose==='stand';T=0;if(!!o.book!==!!f.book)viewName=f.book?'read':'persp';refresh(again);lastTo=maxT;go(st&&S.pose==='stand'?FOLDS[S.fold].stand:isBook()?1:FOLDS[S.fold].show||topT());label()};
 for(const id of['gsm','wear','ang','dof'])$(id).oninput=e=>{S[id]=+e.target.value;if(id==='ang'||id==='dof'){dirty=true;save_()}else refresh()};
 $('guides').onchange=e=>{S.guides=e.target.checked;paint();save_()};
@@ -1094,7 +1106,7 @@ function more(){
   $('other').hidden=bk;if(pm)$('other').open=true;$('sides').hidden=bk||pm;sideBoxes(bk||pm);$('pmap').hidden=!pm||!files.size;$('tpl').hidden=bk;$('sizeh').textContent=bk?'Page size':FOLDS[S.fold].dims?'Folder for sheets of':'Sheet, opened out';
   $('modeNote').textContent=bk?(files.size?`${bookPages} pages in reading order${allPages().length%4?', filled up with blank pages to a multiple of four':''}.`:'Open a PDF with the pages in reading order, one page at a time.'):pm?(files.size?'Pages go to the panels by number, outside first. Change any of them below.':'Open a PDF with one page per panel.'):'Switch this on if every panel is its own page in your PDF. The tool puts them in the right place.';
   if(pm&&files.size){const all=allPages(),o=[['blank','Blank'],...all.map(v=>{const[id,n]=v.split(':'),f=files.get(id);return[v,(f.n>1||files.size<2?'Page '+n:f.name.slice(0,14))+(files.size>1&&f.n>1?', '+f.name.slice(0,10):'')]})],sl=slots();
-    $('pmap').replaceChildren(...sl.map(q=>{const d=document.createElement('div');d.className='row';const l=document.createElement('label'),e=document.createElement('select');l.htmlFor=e.id='pm-'+q.key;e.id='pm-'+q.key;e.dataset.k=q.key;l.textContent=`${q.side==='out'?'Outside':'Inside'} ${q.p.n}`;const sm=document.createElement('small');sm.textContent=q.p.role[q.side]||(q.p.w.toFixed(0)+' × '+q.p.h.toFixed(0)+' mm');l.append(sm);e.append(...o.map(([v,t])=>new Option(t,v)));e.value=slotPage(q,all);d.append(l,e);return d}))}
+    $('pmap').replaceChildren(...sl.map(q=>{const d=document.createElement('div');d.className='row';const l=document.createElement('label'),e=document.createElement('select');l.htmlFor=e.id='pm-'+q.key;e.id='pm-'+q.key;e.dataset.k=q.key;l.textContent=`${q.side==='out'?'Outside':'Inside'} ${q.p.n}`;const sm=document.createElement('small');sm.textContent=q.p.role[q.side]||area(q.p.w,q.p.h);l.append(sm);e.append(...o.map(([v,t])=>new Option(t,v)));e.value=slotPage(q,all);d.append(l,e);return d}))}
   readyNote();pathUI();
 }
 $('tshow').onclick=()=>{const a=$('pOut'),b=$('pIn'),on=!before;
@@ -1243,9 +1255,9 @@ function sheetsOut(){ // every printed side: size in mm and what goes where
   if(isBook()){const all=bookList(),n=bookPages,o=[];for(let k=0;k<n/4;k++)for(const[a,b,t]of[[n-2*k,2*k+1,'outside'],[2*k+2,n-2*k-1,'inside']])o.push({w:W*2,h:H,name:`sheet ${k+1} ${t}`,list:[a,b].map((v,i)=>({val:all[v-1]||'blank',x:i*W,y:0,w:W,h:H,t:0}))});return o}
   return['out','in'].map(side=>({w:W,h:H,name:side==='out'?'outside':'inside',list:placements(side).map(q=>flipped(side)?{...q,x:W-q.x-q.w,y:H-q.y-q.h,t:(q.t+2)%4}:q)}));
 }
-function readyNote(){const own=files.size>0;$('readynote').textContent=!own?'Open your own artwork first.':isBook()?`Puts ${bookPages} pages in printer order on ${bookPages/4} sheets, two pages side by side. Print double-sided, flipped on the short edge.`:panelMode()?'Puts your separate pages on one outside and one inside sheet, turned the right way, with 3 mm bleed where your pages have it.':'Page 1 outside, page 2 inside, at true size with a trim box and 3 mm bleed where your PDF has it.';$('rsave').disabled=!own}
+function readyNote(){const own=files.size>0;$('readynote').textContent=!own?'Open your own artwork first.':isBook()?`Puts ${bookPages} pages in printer order on ${bookPages/4} sheets, two pages side by side. Print double-sided, flipped on the short edge.`:panelMode()?'Puts your separate pages on one outside and one inside sheet, turned the right way, with '+bleedText()+' bleed where your pages have it.':'Page 1 outside, page 2 inside, at true size with a trim box and '+bleedText()+' bleed where your PDF has it.';$('rsave').disabled=!own}
 async function readyPdf(){
-  const L=await import('./vendor/pdf-lib.min.js'),K=72/25.4,B=3,out=await L.PDFDocument.create(),docs=new Map();
+  const L=await import('./vendor/pdf-lib.min.js'),K=72/25.4,B=BLEED,out=await L.PDFDocument.create(),docs=new Map();
   for(const sh of sheetsOut()){
     const PW=(sh.w+2*B)*K,PH=(sh.h+2*B)*K,pg=out.addPage([PW,PH]);pg.setTrimBox(B*K,B*K,sh.w*K,sh.h*K);pg.setBleedBox(0,0,PW,PH);
     for(const q of sh.list){if(!isPage(q.val))continue;const[id,n]=q.val.split(':'),f=files.get(id),[lw,lh]=(q.t%2?[q.h,q.w]:[q.w,q.h]).map(v=>v*K);
@@ -1283,7 +1295,7 @@ async function check(){
   const few=(a,n=3)=>[...new Set(a)].slice(0,n).join(', ')+(new Set(a).size>n?` and ${new Set(a).size-n} more`:'');
   if(seen.shape.length)add('Fix',`${few(seen.shape)}: a different shape from the space it fills, so it ${S.fit==='cover'?'gets cropped':'leaves white edges'}.`);else add('Good','Pages match the size of the paper.');
   if(seen.dpi.length){seen.dpi.sort((a,b)=>a[0]-b[0]);const d=seen.dpi[0];add(d[0]<150?'Fix':'Look',`Lowest picture sharpness is ${d[0]} dpi (${d[1]}). Aim for 300, or 150 for a poster seen from a distance.`)}else if(pics)add('Good','Pictures are 250 dpi or sharper.');
-  if(seen.bleed.length)add('Look',`No bleed found on ${few(seen.bleed)}. If colour or photos run to the edge, export again with 3 mm bleed.`);else add('Good','Bleed is there.');
+  if(seen.bleed.length)add('Look',`No bleed found on ${few(seen.bleed)}. If colour or photos run to the edge, export again with ${bleedText()} bleed.`);else add('Good','Bleed is there.');
   if(seen.edge.length)add('Fix',`Text within 4 mm of the trimmed edge: ${few(seen.edge)}.`);else if(texts)add('Good','Text keeps clear of the edges.');
   if(seen.crease.length)add('Look',`Text on or within 3 mm of a ${isBook()?'spine':'crease'}: ${few(seen.crease)}. Fine for a big title across panels, risky for small text.`);else if(texts)add('Good',`Text keeps clear of the ${isBook()?'spine':'creases'}.`);
   if(!texts)add('Look','No live text found. If your text is turned into shapes, check the margins yourself.');
@@ -1305,13 +1317,13 @@ const record=(id,name)=>({id,name,at:Date.now(),S:JSON.parse(JSON.stringify(S)),
 async function keep(id,name){for(const f of files.values())if(!f.saved){await tx('files','readwrite',q=>q.put({id:f.id,name:f.name,blob:f.blob}));f.saved=true}await tx('projects','readwrite',q=>q.put(record(id,name)))}
 function autosave(){if(!booted||busy)return;clearTimeout(autoT);autoT=setTimeout(()=>keep('auto','').catch(()=>{}),900)}
 const filesChanged=autosave;
-function takeS(d){if(!d||typeof d!=='object')return;for(const k in S)if(k in d&&(d[k]===null||S[k]===null||typeof d[k]===typeof S[k]))S[k]=d[k];if(!FOLDS[S.fold])S.fold='letter';if(!EASE[S.ease])S.ease='smooth';if(!SURF.some(z=>z[0]===S.surf))S.surf='plain';
+function takeS(d){if(!d||typeof d!=='object')return;for(const k in S)if(k in d&&(d[k]===null||S[k]===null||typeof d[k]===typeof S[k]))S[k]=d[k];if(!FOLDS[S.fold])S.fold='letter';if(!EASE[S.ease])S.ease='smooth';if(!(S.size in SIZES)&&S.size!=='PDF')S.size='A3';if(!SURF.some(z=>z[0]===S.surf))S.surf='plain';
   S.steps=(Array.isArray(S.steps)?S.steps:[]).filter(t=>t&&['left','right','top','bottom'].includes(t.m)&&Number.isFinite(t.p)).slice(0,6);if(!S.steps.length)S.steps=[{m:'left',o:'over',p:.5}];S.path=(Array.isArray(S.path)?S.path:[]).filter(q=>q&&['az','el','d','rs','x','y','z','T'].every(k=>Number.isFinite(q[k]))&&q.d>0&&q.rs>0).slice(0,6);if(!S.pm||typeof S.pm!=='object')S.pm={};if(!S.cr||typeof S.cr!=='object')S.cr={};if(!/^#[0-9a-f]{6}$/i.test(S.tint))S.tint='#ffffff';if(!/^#[0-9a-f]{6}$/i.test(S.finCol))S.finCol='#ff5a36'}
 async function restore(rec,blobs){ // blobs: optional files from a project file
   const got=[];for(const id of rec.files||[]){const f=blobs?blobs.find(b=>b.id===id):await tx('files','readonly',q=>q.get(id));if(f)got.push(await readFile(new File([f.blob],f.name,{type:f.blob.type}),f.id))}
   resetT();for(const f of files.values())f.doc?.destroy();files.clear();for(const f of got){f.saved=!blobs;files.set(f.id,f)}
-  const a=got.find(f=>f.kind==='pdf');if(a){pdfSize=[a.w,a.h];$('size').querySelector('[data-v=PDF]').disabled=false}
-  takeS(rec.S);if(S.size==='PDF'&&!pdfSize)S.size='A3';if(rec.photo)try{await usePhoto(rec.photo)}catch{}
+  const a=got.find(f=>f.kind==='pdf');if(a){pdfSize=[a.w,a.h]}sizeMenu();
+  takeS(rec.S);if(S.size==='PDF'&&!pdfSize)S.size='A3';sizeMenu();if(rec.photo)try{await usePhoto(rec.photo)}catch{}
   const ok=v=>isPage(v)||['blank','sample'].includes(v),q=rec.sel||[];menus(ok(q[0])?q[0]:'sample',ok(q[1])?q[1]:'sample');if(isPage(q[2]))$('finPage').value=q[2];
   ownN=-1;rowsFor='';T=Number.isFinite(rec.T)?rec.T:0;refresh();T=clamp(T,0,maxT);poseA=poseTo;flipA=flipTo=rec.flip||0;$('prog').value=T;geom=true;lastR=0;settle();tabTo(S.tab||'art');
   if(rec.cam){ctl.target.fromArray(rec.cam[1]);cam.position.fromArray(rec.cam[0]);cam.lookAt(ctl.target)}lastTo=T>=topT()*.98?0:maxT;label();sayFile(files.size?fileLine():'Showing a sample leaflet. Your file stays in this browser.');dirty=true;
@@ -1359,7 +1371,7 @@ Promise.resolve(downloads).then(d=>{filmUI(d);const ts=$('tsave');ts.hidden=fals
 /* Keep settings when the page reloads with a new version */
 const save_=()=>autosave();
 function start(d){
-  takeS(d);if(S.size==='PDF')S.size='A3';
+  takeS(d);if(S.size==='PDF')S.size='A3';sizeMenu();
   icons();menus('sample','sample');tabTo(S.tab);T=S.T;poseA=poseTo=S.pose==='stand'?1:0;
   refresh();$('prog').value=T;solve(T);place();resize();ctl.target.y=box[1]*.005;lastR=reach();view('persp',true);lastTo=maxT;label();
   new ResizeObserver(resize).observe($('stage'));requestAnimationFrame(frame);
